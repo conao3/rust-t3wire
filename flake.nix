@@ -54,7 +54,6 @@
             };
             strictDeps = true;
             cargoExtraArgs = "--locked";
-            LEANFRAN_OFFLINE = "1";
           };
           cargoArtifacts = craneLib.buildDepsOnly commonArgs;
         in

@@ -50,7 +50,7 @@ jobs:
             IFS=: read -ra dirs <<< "$PATH"
             for d in "${dirs[@]}"; do
               [ -d "$d" ] || continue
-              if [ -x "$d/lean" ] || [ -x "$d/leanfran" ]; then
+              if [ -x "$d/lean" ] || [ -x "$d/lake" ] || [ -x "$d/leanfran" ]; then
                 for exe in "$d"/*; do
                   [ -e "$exe" ] || continue
                   base="$(basename "$exe")"
@@ -65,9 +65,11 @@ jobs:
             done
             cd "$tmpdir"/t3wire-*
             export PATH="$clean_bin:$clean_path"
-            ! command -v lean
-            ! command -v leanfran
-            LEANFRAN_OFFLINE=1 LEANFRAN_CLI= cargo build --offline --locked --bin t3wire
+            if command -v lean >/dev/null || command -v lake >/dev/null || command -v leanfran >/dev/null; then
+              echo "lean, lake, or leanfran is still on PATH" >&2
+              exit 1
+            fi
+            LEANFRAN_CLI= cargo build --offline --locked --bin t3wire
           '
 
   package:
