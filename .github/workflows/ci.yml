@@ -1,0 +1,84 @@
+name: CI
+on:
+  push:
+    branches: [master]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    name: Check (Lean proofs, Rust lint, tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: cachix/install-nix-action@v32.1.1
+      - uses: nix-community/cache-nix-action@v7.0.2
+        with:
+          primary-key: nix-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock') }}
+          restore-prefixes-first-match: nix-${{ runner.os }}-
+      - uses: actions/cache/restore@v6.1.0
+        id: leanfran
+        with:
+          path: ${{ runner.temp }}/leanfran
+          key: leanfran-${{ runner.os }}-${{ hashFiles('flake.lock') }}
+      - if: steps.leanfran.outputs.cache-hit == 'true'
+        run: tools/ci-leanfran-cache.sh restore "$RUNNER_TEMP/leanfran"
+      - if: steps.leanfran.outputs.cache-hit != 'true'
+        run: tools/ci-leanfran-cache.sh save "$RUNNER_TEMP/leanfran"
+      - if: steps.leanfran.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: ${{ runner.temp }}/leanfran
+          key: ${{ steps.leanfran.outputs.cache-primary-key }}
+      - uses: Swatinem/rust-cache@v2.9.3
+        with:
+          key: ${{ hashFiles('flake.lock') }}
+          cmd-format: nix develop --command {0}
+      - run: nix develop --command make check
+      - name: Verify offline packaged tarball build without Lean or leanfran
+        run: |
+          nix develop --command bash -euo pipefail -c '
+            cargo package --locked --no-verify
+            repo_root="$PWD"
+            tmpdir="$(mktemp -d)"
+            trap "rm -rf \"$tmpdir\" \"$repo_root/target/package\"" EXIT
+            tar -xzf target/package/t3wire-*.crate -C "$tmpdir"
+            clean_bin="$tmpdir/bin"
+            mkdir -p "$clean_bin"
+            clean_path=""
+            IFS=: read -ra dirs <<< "$PATH"
+            for d in "${dirs[@]}"; do
+              [ -d "$d" ] || continue
+              if [ -x "$d/lean" ] || [ -x "$d/leanfran" ]; then
+                for exe in "$d"/*; do
+                  [ -e "$exe" ] || continue
+                  base="$(basename "$exe")"
+                  case "$base" in
+                    lean|lake|leanfran) ;;
+                    *) [ -e "$clean_bin/$base" ] || ln -s "$exe" "$clean_bin/$base" ;;
+                  esac
+                done
+              else
+                clean_path="${clean_path:+$clean_path:}$d"
+              fi
+            done
+            cd "$tmpdir"/t3wire-*
+            export PATH="$clean_bin:$clean_path"
+            ! command -v lean
+            ! command -v leanfran
+            LEANFRAN_OFFLINE=1 LEANFRAN_CLI= cargo build --offline --locked --bin t3wire
+          '
+
+  package:
+    name: Nix package
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: cachix/install-nix-action@v32.1.1
+      - uses: nix-community/cache-nix-action@v7.0.2
+        with:
+          primary-key: nix-package-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock') }}
+          restore-prefixes-first-match: nix-${{ runner.os }}-
+      - run: nix build
