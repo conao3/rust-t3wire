@@ -275,16 +275,28 @@ impl Outcome {
     }
 }
 
-/// Issues `issued-1`, `issued-2`, ... and lists two sessions, one of them from this client.
+/// Issues `issued-1`, `issued-2`, ... and lists their sessions `session-1`, `session-2`, ... after
+/// sessions of other clients and of another server.
 const FAKE_T3: &str = r#"#!/bin/sh
 echo "$*" >>"$HOME/t3.log"
 case "$3" in
-list) echo '[{"sessionId":"old","client":{"label":"t3wire-read"}},{"sessionId":"app","client":{"label":"other"}}]' ;;
+list)
+  printf '[{"sessionId":"app","client":{"label":"other"}},{"sessionId":"plain","client":{"label":"t3wire-read"}}'
+  printf ',{"sessionId":"elsewhere","client":{"label":"t3wire-read-000000000000"}}'
+  count=1
+  while [ -e "$HOME/issued-$count" ]; do
+    read -r label <"$HOME/issued-$count"
+    printf ',{"sessionId":"session-%s","client":{"label":"%s"}}' "$count" "$label"
+    count=$((count + 1))
+  done
+  echo ']'
+  ;;
 revoke) echo "Revoked" ;;
 issue)
   count=1
   while [ -e "$HOME/issued-$count" ]; do count=$((count + 1)); done
-  : >"$HOME/issued-$count"
+  while [ "$1" != --label ]; do shift; done
+  echo "$2" >"$HOME/issued-$count"
   echo "issued-$count"
   ;;
 esac

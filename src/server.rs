@@ -64,6 +64,11 @@ impl Endpoint {
             None => false,
         }
     }
+
+    /// Whether a token sent here crosses a network without encryption.
+    pub fn exposes_token(&self) -> bool {
+        self.origin.scheme() == "http" && !self.is_loopback()
+    }
 }
 
 pub fn parse_server_url(text: &str) -> Result<Url> {
@@ -77,10 +82,11 @@ pub fn parse_server_url(text: &str) -> Result<Url> {
     let scheme = match url.scheme() {
         "http" | "ws" => "http",
         "https" | "wss" => "https",
-        other => {
-            return Err(Error::usage(format!(
-                "the server URL scheme {other} is not one of http, https, ws, wss"
-            )));
+        // In `user:password@host` the user name parses as the scheme, so it is not repeated here.
+        _ => {
+            return Err(Error::usage(
+                "the server URL must start with http://, https://, ws:// or wss://",
+            ));
         }
     };
     if !url.path().trim_matches('/').is_empty() || url.query().is_some() || url.fragment().is_some()
@@ -284,10 +290,31 @@ mod tests {
             "http://127.0.0.1/path",
             "http://127.0.0.1/?token=secret",
             "127.0.0.1:3774",
+            "secret:password@127.0.0.1:3774",
+            "secret:password@t3.example",
         ] {
             let error = parse_server_url(text).unwrap_err();
             assert_eq!(error.exit_code(), 252, "{text}");
             assert!(!error.to_string().contains("secret"), "{error}");
+        }
+    }
+
+    #[test]
+    fn only_plain_connections_to_other_hosts_expose_the_token() {
+        for (text, exposed) in [
+            ("http://t3.example", true),
+            ("ws://192.0.2.1:3774", true),
+            ("https://t3.example", false),
+            ("wss://t3.example", false),
+            ("http://localhost:3774", false),
+            ("ws://127.0.0.1:3774", false),
+            ("http://[::1]:3774", false),
+        ] {
+            let endpoint = Endpoint {
+                origin: parse_server_url(text).unwrap(),
+                local: false,
+            };
+            assert_eq!(endpoint.exposes_token(), exposed, "{text}");
         }
     }
 

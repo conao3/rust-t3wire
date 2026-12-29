@@ -137,6 +137,7 @@ fn literal_tokens_and_url_credentials_are_refused_without_echoing_them() {
         ["--token", "hunter2"],
         ["--server-url", "http://me:hunter2@127.0.0.1:1"],
         ["--server-url", "http://hunter2@127.0.0.1:1"],
+        ["--server-url", "hunter2:password@127.0.0.1:1"],
     ] {
         let args = [&ITEM[..], &rest].concat();
         let outcome = host.run(&args);
@@ -220,18 +221,6 @@ fn a_local_server_gets_a_cached_read_token() {
         let outcome = host.run(&ITEM);
         assert_eq!(outcome.code, 0, "{}", outcome.stderr);
     }
-    let base = host.path(".t3");
-    let base = base.display();
-    assert_eq!(
-        host.t3_calls(),
-        [
-            format!("auth session list --json --base-dir {base}"),
-            format!("auth session revoke old --base-dir {base}"),
-            format!(
-                "auth session issue --ttl 30d --label t3wire-read --scope orchestration:read --token-only --base-dir {base}"
-            ),
-        ]
-    );
     let directory = host.path(".local/state/t3wire/tokens");
     let mode = |path: &std::path::Path| path.metadata().unwrap().permissions().mode() & 0o777;
     assert_eq!(mode(&directory), 0o700);
@@ -243,8 +232,138 @@ fn a_local_server_gets_a_cached_read_token() {
         .iter()
         .find(|path| path.extension().is_some_and(|name| name == "json"))
         .unwrap();
-    assert_eq!(cache.file_stem().unwrap().len(), 64);
+    let key = cache.file_stem().unwrap().to_str().unwrap();
+    assert_eq!(key.len(), 64);
     assert!(files.iter().all(|path| mode(path) == 0o600), "{files:?}");
+    let base = host.path(".t3");
+    let base = base.display();
+    assert_eq!(
+        host.t3_calls(),
+        [
+            format!("auth session list --base-dir {base} --json"),
+            format!(
+                "auth session issue --base-dir {base} --ttl 30d --label t3wire-read-{} --scope orchestration:read --token-only",
+                &key[..12]
+            ),
+        ]
+    );
+}
+
+#[test]
+fn spellings_of_one_base_directory_share_a_token() {
+    let server = answering_with(
+        Setup {
+            tokens: vec!["issued-1".into()],
+            ..Setup::default()
+        },
+        json!({"item": null}),
+    );
+    let host = Host::new();
+    host.run_server(&server.origin, std::process::id());
+    std::os::unix::fs::symlink(host.path(".t3"), host.path("link")).unwrap();
+    for name in [".t3", ".t3/", "link", "link/", "bin/../.t3"] {
+        let base = host.path(name).display().to_string();
+        let outcome = host.run(&[&ITEM[..], &["--base-dir", &base]].concat());
+        assert_eq!(outcome.code, 0, "{name}: {}", outcome.stderr);
+    }
+    assert_eq!(host.t3_calls().len(), 2, "{:?}", host.t3_calls());
+}
+
+#[test]
+fn a_reissue_revokes_only_the_sessions_of_its_own_server() {
+    let answer = |token: &str| {
+        answering_with(
+            Setup {
+                tokens: vec![token.into()],
+                ..Setup::default()
+            },
+            json!({"item": null}),
+        )
+    };
+    let host = Host::new();
+    let other = answer("issued-1");
+    host.run_server(&other.origin, std::process::id());
+    std::fs::rename(host.path(".t3"), host.path("other")).unwrap();
+    let base = host.path("other").display().to_string();
+    let in_other = [&ITEM[..], &["--base-dir", &base]].concat();
+    assert_eq!(host.run(&in_other).code, 0);
+
+    // The first token for this server is `issued-2`, which it refuses.
+    let server = answer("issued-3");
+    host.run_server(&server.origin, std::process::id());
+    let outcome = host.run(&ITEM);
+    assert_eq!(outcome.code, 0, "{}", outcome.stderr);
+    let revoked: Vec<_> = host
+        .t3_calls()
+        .into_iter()
+        .filter(|call| call.contains(" revoke "))
+        .collect();
+    assert_eq!(
+        revoked,
+        [format!(
+            "auth session revoke --base-dir {} session-2",
+            host.path(".t3").display()
+        )]
+    );
+    assert_eq!(host.run(&in_other).code, 0);
+    assert_eq!(other.log.lock().unwrap().tokens, ["issued-1", "issued-1"]);
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_killed_client_takes_its_t3_process_along() {
+    let server = answering(Value::Null);
+    let host = Host::new();
+    host.run_server(&server.origin, std::process::id());
+    // Stops itself, so it ends only by the signal.
+    let script = "#!/bin/sh\necho $$ >\"$HOME/pid.new\"\nkill -STOP $$\n";
+    std::fs::write(host.path("bin/t3"), script).unwrap();
+    let mut client = host.command(&ITEM).spawn().unwrap();
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let wait = |ready: &dyn Fn() -> bool, what: &str| {
+        while !ready() {
+            assert!(std::time::Instant::now() < deadline, "{what}");
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+    };
+    let pid = || std::fs::read_to_string(host.path("pid.new")).unwrap_or_default();
+    wait(&|| pid().ends_with('\n'), "t3 did not start");
+    let stat = format!("/proc/{}/stat", pid().trim());
+    // A dead process can stay as a zombie until its new parent collects it.
+    let state = || {
+        let text = std::fs::read_to_string(&stat).unwrap_or_default();
+        text.rsplit(") ")
+            .next()
+            .and_then(|rest| rest.chars().next())
+    };
+    wait(&|| state() == Some('T'), "t3 did not stop");
+    client.kill().unwrap();
+    client.wait().unwrap();
+    wait(
+        &|| matches!(state(), None | Some('Z' | 'X')),
+        "t3 outlived the client",
+    );
+}
+
+#[test]
+fn a_plain_connection_to_another_host_is_warned_about_once() {
+    let host = Host::new();
+    let token = format!("file://{}", host.path("token").display());
+    let run = |url: &str| {
+        let args = [&ITEM[..], &["--server-url", url, "--token", &token]].concat();
+        host.run(&args)
+    };
+    for url in ["http://t3.invalid:1", "ws://t3.invalid:1"] {
+        let outcome = run(url);
+        assert_eq!(outcome.code, 254, "{}", outcome.stderr);
+        assert_eq!(outcome.stderr.matches("warning:").count(), 1);
+        assert!(!outcome.stderr.contains(TOKEN), "{}", outcome.stderr);
+    }
+    for url in ["https://t3.invalid:1", "http://127.0.0.1:1"] {
+        let outcome = run(url);
+        assert_eq!(outcome.code, 254);
+        assert!(!outcome.stderr.contains("warning:"), "{}", outcome.stderr);
+    }
 }
 
 #[test]
@@ -259,6 +378,11 @@ fn a_rejected_cached_token_is_reissued_once() {
     let outcome = host.run(&ITEM);
     assert_eq!(outcome.code, 0, "{}", outcome.stderr);
     assert_eq!(renewed.log.lock().unwrap().tokens, ["issued-1", "issued-2"]);
+    let revoked = format!(
+        "auth session revoke --base-dir {} session-1",
+        host.path(".t3").display()
+    );
+    assert_eq!(host.t3_calls()[3], revoked);
 
     let host = Host::new();
     let hopeless = answering_with(setup("never"), Value::Null);

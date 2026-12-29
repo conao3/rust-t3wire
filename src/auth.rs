@@ -14,8 +14,27 @@ use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::time::Duration;
 
-const LABEL: &str = "t3wire-read";
 const T3_TIMEOUT: Duration = Duration::from_secs(30);
+
+/// What a command does on the server.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Access {
+    Read,
+    Write,
+}
+
+/// Shows that a command only reads. `TokenCache` needs one, and `Access::Write` never gives one.
+#[derive(Debug, Clone, Copy)]
+pub struct ReadOnly(());
+
+impl Access {
+    pub fn read_only(self) -> Option<ReadOnly> {
+        match self {
+            Self::Read => Some(ReadOnly(())),
+            Self::Write => None,
+        }
+    }
+}
 
 #[derive(Clone, PartialEq, Eq)]
 pub struct Token(String);
@@ -70,16 +89,22 @@ struct CachedToken {
 pub struct TokenCache {
     base_dir: PathBuf,
     path: PathBuf,
+    /// Names the sessions of this cache entry only, so that other servers keep theirs.
+    label: String,
 }
 
 impl TokenCache {
-    pub fn new(base_dir: &Path, endpoint: &Endpoint) -> Result<Self> {
+    pub fn new(_: ReadOnly, base_dir: &Path, endpoint: &Endpoint) -> Result<Self> {
         let state = env_path("XDG_STATE_HOME")
             .filter(|path| path.is_absolute())
             .or_else(|| env_path("HOME").map(|home| home.join(".local/state")))
             .ok_or_else(|| Error::internal("neither XDG_STATE_HOME nor HOME is set"))?;
+        // Spellings of one directory, such as a symbolic link, share one entry.
+        let directory = std::fs::canonicalize(base_dir)
+            .or_else(|_| std::path::absolute(base_dir))
+            .map_err(|e| Error::usage(format!("--base-dir {}: {e}", base_dir.display())))?;
         let mut hash = Sha256::new();
-        hash.update(base_dir.as_os_str().as_encoded_bytes());
+        hash.update(directory.as_os_str().as_encoded_bytes());
         hash.update(endpoint.display());
         let name: String = hash
             .finalize()
@@ -89,6 +114,7 @@ impl TokenCache {
         Ok(Self {
             base_dir: base_dir.to_path_buf(),
             path: state.join("t3wire/tokens").join(format!("{name}.json")),
+            label: format!("t3wire-read-{}", &name[..12]),
         })
     }
 
@@ -104,18 +130,18 @@ impl TokenCache {
         }
         self.revoke_old_sessions().await?;
         let text = self
-            .t3(&[
-                "auth",
-                "session",
+            .t3(
                 "issue",
-                "--ttl",
-                "30d",
-                "--label",
-                LABEL,
-                "--scope",
-                "orchestration:read",
-                "--token-only",
-            ])
+                &[
+                    "--ttl",
+                    "30d",
+                    "--label",
+                    &self.label,
+                    "--scope",
+                    "orchestration:read",
+                    "--token-only",
+                ],
+            )
             .await?;
         let token = Token::parse(&text)
             .ok_or_else(|| Error::target("t3 auth session issue did not print a token"))?;
@@ -195,30 +221,32 @@ impl TokenCache {
     }
 
     async fn revoke_old_sessions(&self) -> Result<()> {
-        let text = self.t3(&["auth", "session", "list", "--json"]).await?;
+        let text = self.t3("list", &["--json"]).await?;
         let sessions: Vec<Value> = serde_json::from_str(&text)
             .map_err(|e| Error::target(format!("cannot understand t3 auth session list: {e}")))?;
         for session in sessions {
-            if session["client"]["label"] == LABEL
+            if session["client"]["label"] == self.label.as_str()
                 && let Some(id) = session["sessionId"].as_str()
             {
-                self.t3(&["auth", "session", "revoke", id]).await?;
+                self.t3("revoke", &[id]).await?;
             }
         }
         Ok(())
     }
 
-    /// Runs `t3 auth session <action> ... --base-dir <dir>` and returns its standard output.
-    async fn t3(&self, args: &[&str]) -> Result<String> {
-        let name = args[..3].join(" ");
-        let run = tokio::process::Command::new("t3")
-            .args(args)
-            .arg("--base-dir")
+    /// Runs `t3 auth session <action> --base-dir <dir> ...` and returns its standard output.
+    async fn t3(&self, action: &str, args: &[&str]) -> Result<String> {
+        let name = format!("auth session {action}");
+        let mut command = tokio::process::Command::new("t3");
+        command
+            .args(["auth", "session", action, "--base-dir"])
             .arg(&self.base_dir)
+            .args(args)
             .stdin(Stdio::null())
-            .kill_on_drop(true)
-            .output();
-        let output = tokio::time::timeout(T3_TIMEOUT, run)
+            .kill_on_drop(true);
+        #[cfg(target_os = "linux")]
+        end_with_parent(&mut command);
+        let output = tokio::time::timeout(T3_TIMEOUT, command.output())
             .await
             .map_err(|_| Error::target(format!("t3 {name} did not finish")))?
             .map_err(|e| Error::target(format!("cannot run t3 {name}: {e}")))?;
@@ -231,5 +259,35 @@ impl TokenCache {
         }
         String::from_utf8(output.stdout)
             .map_err(|_| Error::target(format!("t3 {name} printed invalid text")))
+    }
+}
+
+/// Kills the child when this process dies without running destructors. The signal follows the
+/// thread that spawns the child, which is the main thread of the current-thread runtime.
+#[cfg(target_os = "linux")]
+fn end_with_parent(command: &mut tokio::process::Command) {
+    // SAFETY: the closure runs between fork and exec, and calls only async-signal-safe functions.
+    unsafe {
+        command.pre_exec(|| {
+            if libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL) != 0 {
+                return Err(std::io::Error::last_os_error());
+            }
+            // The parent may have died before the call above.
+            if libc::getppid() == 1 {
+                libc::_exit(1);
+            }
+            Ok(())
+        });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_reading_commands_can_reach_the_token_cache() {
+        assert!(Access::Read.read_only().is_some());
+        assert!(Access::Write.read_only().is_none());
     }
 }

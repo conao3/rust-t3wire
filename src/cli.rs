@@ -1,4 +1,4 @@
-use crate::auth;
+use crate::auth::{self, Access};
 use crate::client::Client;
 use crate::envelope::Source;
 use crate::error::{Error, Result};
@@ -267,13 +267,6 @@ struct ConnectionArgs {
     token: Option<String>,
 }
 
-/// Whether a command may use the automatically issued read-only token.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Access {
-    Read,
-    Write,
-}
-
 enum Action {
     Follow(Options),
     Call {
@@ -404,12 +397,7 @@ fn client(connection: ConnectionArgs, access: Access, debug: bool) -> Result<Cli
         .transpose()?;
     let base_dir = server::base_dir(connection.base_dir)?;
     let token = auth::explicit_token(connection.token.as_deref())?;
-    if access == Access::Write && token.is_none() {
-        return Err(Error::usage(
-            "this command needs a token with the orchestration:operate scope in --token file://... or T3_TOKEN",
-        ));
-    }
-    Client::new(server_url, base_dir, token, debug)
+    Client::new(server_url, base_dir, access, token, debug)
 }
 
 /// Checks and loads every parameter before anything is sent.

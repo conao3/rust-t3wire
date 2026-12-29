@@ -1,6 +1,6 @@
 //! Connecting: server resolution, the protocol check, tokens and the upgrade.
 
-use crate::auth::{Token, TokenCache};
+use crate::auth::{Access, Token, TokenCache};
 use crate::error::{Error, Result};
 use crate::policy::model::{Recovery, classify_http};
 use crate::server::{self, Descriptor, Endpoint, Failure};
@@ -12,10 +12,13 @@ use url::Url;
 pub struct Client {
     pub server_url: Option<Url>,
     pub base_dir: PathBuf,
-    /// The token of `--token` or `T3_TOKEN`. Without one, a local server's read-only token is used.
+    /// The token of `--token` or `T3_TOKEN`. Without one, a reading command uses the read-only
+    /// token of a local server.
     pub token: Option<Token>,
     pub debug: bool,
+    access: Access,
     http: reqwest::Client,
+    warned: bool,
     connected: bool,
     reissued: bool,
 }
@@ -26,19 +29,31 @@ pub struct Connection {
     pub socket: Socket,
 }
 
+fn operate_token_missing() -> Error {
+    Error::usage(
+        "this command needs a token with the orchestration:operate scope in --token file://... or T3_TOKEN",
+    )
+}
+
 impl Client {
     pub fn new(
         server_url: Option<Url>,
         base_dir: PathBuf,
+        access: Access,
         token: Option<Token>,
         debug: bool,
     ) -> Result<Self> {
+        if access == Access::Write && token.is_none() {
+            return Err(operate_token_missing());
+        }
         Ok(Self {
             server_url,
             base_dir,
             token,
             debug,
+            access,
             http: server::http_client()?,
+            warned: false,
             connected: false,
             reissued: false,
         })
@@ -71,18 +86,27 @@ impl Client {
     /// server can have another port and other capabilities.
     pub async fn connect(&mut self) -> std::result::Result<Connection, Failure> {
         let endpoint = self.endpoint()?;
-        let cache = match &self.token {
-            Some(_) => None,
-            None if endpoint.local && endpoint.is_loopback() => {
-                Some(TokenCache::new(&self.base_dir, &endpoint).map_err(Failure::permanent)?)
-            }
-            None => {
+        let cache = match (&self.token, self.access.read_only()) {
+            (Some(_), _) => None,
+            (None, None) => return Err(Failure::permanent(operate_token_missing())),
+            (None, Some(read_only)) if endpoint.local && endpoint.is_loopback() => Some(
+                TokenCache::new(read_only, &self.base_dir, &endpoint)
+                    .map_err(Failure::permanent)?,
+            ),
+            (None, Some(_)) => {
                 return Err(Failure::permanent(Error::usage(format!(
                     "{} needs --token file://... or T3_TOKEN",
                     endpoint.display()
                 ))));
             }
         };
+        if endpoint.exposes_token() && !self.warned {
+            self.warned = true;
+            eprintln!(
+                "t3wire: warning: {} is not encrypted, so the network can read the token; use https or wss",
+                endpoint.display()
+            );
+        }
         let descriptor = server::describe(&self.http, &endpoint).await?;
         self.debug(format_args!(
             "{} runs version {}",
@@ -164,5 +188,16 @@ async fn exchange(
                 return Err(Failure::retry(Error::target("connection lost: the server went silent")));
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_writing_client_never_falls_back_to_the_issued_token() {
+        let client = |token| Client::new(None, "/nonexistent".into(), Access::Write, token, false);
+        assert!(matches!(client(None), Err(Error::Usage(_))));
     }
 }
