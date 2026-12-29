@@ -1,0 +1,32 @@
+{
+  "format": "leanfran-manifest",
+  "version": 1,
+  "languages": {
+    "rust": {
+      "compiler": "8/4.37.1",
+      "require": [],
+      "inputs": "",
+      "blocks": [
+        {
+          "name": "t3wire::policy::model",
+          "source": "src/policy.rs",
+          "hash": "9169b881cb0d541809bd589d46090158af946df16fb6d5ec08671b32534fca80",
+          "files": [".leanfran/rust/cache/9169b881cb0d541809bd589d46090158af946df16fb6d5ec08671b32534fca80.rs"]
+        },
+        {
+          "name": "t3wire::resume::model",
+          "source": "src/resume.rs",
+          "hash": "56ff624ae3d4523d70cafc42e8f4ad19c6e97c394cb6427eec9d79016ce7e683",
+          "files": [".leanfran/rust/cache/56ff624ae3d4523d70cafc42e8f4ad19c6e97c394cb6427eec9d79016ce7e683.rs"]
+        },
+        {
+          "name": "t3wire::shorthand::model",
+          "source": "src/shorthand.rs",
+          "hash": "9db510d76726807bac2160205b6f2e80a29d28fe7c277467ecbe813be39d4c0f",
+          "files": [".leanfran/rust/cache/9db510d76726807bac2160205b6f2e80a29d28fe7c277467ecbe813be39d4c0f.rs"]
+        }
+      ],
+      "files": []
+    }
+  }
+}

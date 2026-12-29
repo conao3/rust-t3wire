@@ -1,0 +1,44 @@
+[package]
+name = "t3wire"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+repository = "https://github.com/conao3/rust-t3wire"
+homepage = "https://github.com/conao3/rust-t3wire"
+readme = "README.md"
+description = "Stream T3 Code state as NDJSON and dispatch commands from headless frontends"
+keywords = ["t3code", "ndjson", "websocket", "cli", "lean"]
+categories = ["command-line-utilities", "development-tools"]
+include = ["/src", "/build.rs", "/.leanfran/rust/cache", "/leanfran.manifest.json", "/LICENSE", "/README.md"]
+
+[lints.cargo]
+redundant_homepage = "allow"
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+leanfran = { version = "=0.32.0", default-features = false }
+libc = "0.2"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip", "preserve_order"] }
+sha2 = "0.11"
+thiserror = "2"
+tokio = { version = "1", features = ["macros", "net", "process", "rt", "signal", "sync", "time"] }
+tokio-tungstenite = { version = "0.30", features = ["rustls-tls-webpki-roots"] }
+url = "2"
+uuid = { version = "1", features = ["v4"] }
+webpki-roots = "1"
+
+[build-dependencies]
+leanfran-build = "=0.32.0"
+
+[dev-dependencies]
+tempfile = "3"

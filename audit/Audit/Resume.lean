@@ -1,0 +1,8 @@
+import Leanassay
+import LeanRustGen.Embed.t3wire.h1dee435b14dd5ef3.model
+
+#assay model.receive using model.snapshot_replaces_cursor model.event_after_snapshot model.first_event_accepted model.enrichment_keeps_cursor model.synchronized_keeps_cursor model.duplicate_skipped model.emitted_strictly_increasing
+#assay model.flush using model.snapshot_replaces_cursor model.flush_commits
+#assay model.resumeAfter using model.snapshot_replaces_cursor model.start_resumes
+#assay model.reconnect using model.unflushed_never_resumed model.reconnect_replays_unflushed
+#assay model.isNew using model.event_after_snapshot model.first_event_accepted model.duplicate_skipped model.emitted_strictly_increasing
