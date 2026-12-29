@@ -1,0 +1,181 @@
+[
+ {
+  "_tag": "Chunk",
+  "requestId": "1",
+  "values": [
+   {
+    "kind": "snapshot",
+    "snapshot": {
+     "schemaVersion": "<number>",
+     "snapshotSequence": 3528569,
+     "threads": [
+      {
+       "createdBy": "<string:5>",
+       "creationSource": "<string:3>",
+       "id": "<string:40>",
+       "projectId": "<string:36>",
+       "title": "<string:47>",
+       "providerInstanceId": "<string:13>",
+       "modelSelection": {
+        "instanceId": "<string:13>",
+        "model": "<string:15>"
+       },
+       "runtimeMode": "<string:11>",
+       "interactionMode": "<string:7>",
+       "branch": null,
+       "worktreePath": null,
+       "pullRequests": [],
+       "lineage": {
+        "parentThreadId": null,
+        "relationshipToParent": null,
+        "rootThreadId": "<string:40>"
+       },
+       "forkedFrom": null,
+       "activeProviderThreadId": "<string:134>",
+       "latestRunId": "<string:63>",
+       "latestRunRequestedAt": "<iso-date:24>",
+       "latestRunStartedAt": "<iso-date:24>",
+       "latestRunCompletedAt": "<iso-date:24>",
+       "latestRunStopRequested": false,
+       "latestRunBackgroundWake": false,
+       "latestRunQuiet": false,
+       "activeRunId": null,
+       "activityRunStartedAt": null,
+       "activityRunStatus": null,
+       "blockedOnThreadWait": false,
+       "status": "completed",
+       "lastError": null,
+       "lastErrorClass": null,
+       "lastErrorCode": null,
+       "usageLimitResetAt": null,
+       "pendingRuntimeRequest": null,
+       "pendingGuestMessageCount": "<number>",
+       "latestVisibleMessage": null,
+       "latestUserMessageAt": "<iso-date:24>",
+       "latestUserAuthoredMessageAt": "<iso-date:24>",
+       "hasActionableProposedPlan": false,
+       "pendingBackgroundTasks": [],
+       "providerInstanceHistory": [
+        "<string:13>",
+        "<+0 more>"
+       ],
+       "goal": null,
+       "itemCount": "<number>",
+       "visibleItemCount": "<number>",
+       "createdAt": "<iso-date:24>",
+       "updatedAt": "<iso-date:24>",
+       "archivedAt": null,
+       "settledOverride": "<string:7>",
+       "settledAt": "<iso-date:24>",
+       "unsettledAt": null,
+       "snoozedUntil": null,
+       "snoozedAt": null,
+       "limitRecovery": null,
+       "pinnedAt": null,
+       "autoSettleDisabledAt": null,
+       "pinOrderKey": null,
+       "activeOrderKey": null,
+       "lastVisitedAt": "<iso-date:24>",
+       "opens": {
+        "openedAt": "<number>",
+        "score": "<number>",
+        "picks": []
+       },
+       "titleRegeneration": null,
+       "lastTitleRegeneration": null,
+       "deletedAt": null
+      },
+      "<+4184 more>"
+     ],
+     "archivedThreads": [],
+     "projects": [
+      {
+       "id": "<string:36>",
+       "title": "<string:9>",
+       "hasCustomTitle": true,
+       "workspaceRoot": "<string:21>",
+       "repositoryIdentity": {
+        "canonicalKey": "<string:27>",
+        "locator": {
+         "source": "<string:10>",
+         "remoteName": "<string:6>",
+         "remoteUrl": "<string:35>"
+        },
+        "rootPath": "<string:21>",
+        "displayName": "<string:16>",
+        "provider": "<string:6>",
+        "owner": "<string:6>",
+        "name": "<string:9>"
+       },
+       "defaultModelSelection": null,
+       "defaultThreadEnvMode": null,
+       "autoPull": false,
+       "faviconPath": null,
+       "projectIcon": null,
+       "scripts": [],
+       "trackedFolders": [],
+       "pinnedAt": null,
+       "archivedAt": null,
+       "createdAt": "<iso-date:24>",
+       "updatedAt": "<iso-date:24>"
+      },
+      "<+1 more>"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "_tag": "Chunk",
+  "requestId": "1",
+  "values": [
+   {
+    "kind": "synchronized"
+   }
+  ]
+ },
+ {
+  "_tag": "Chunk",
+  "requestId": "1",
+  "values": [
+   {
+    "kind": "snapshot",
+    "snapshot": {
+     "schemaVersion": "<number>",
+     "snapshotSequence": 3528569,
+     "threads": [],
+     "archivedThreads": [],
+     "projects": [
+      {
+       "id": "<string:36>",
+       "title": "<string:10>",
+       "hasCustomTitle": false,
+       "workspaceRoot": "<string:23>",
+       "repositoryIdentity": null,
+       "defaultModelSelection": null,
+       "defaultThreadEnvMode": null,
+       "autoPull": false,
+       "faviconPath": null,
+       "projectIcon": {
+        "kind": "lucide",
+        "name": "<string:21>",
+        "color": "<string:4>"
+       },
+       "scripts": [],
+       "trackedFolders": [],
+       "pinnedAt": null,
+       "archivedAt": null,
+       "createdAt": "<iso-date:24>",
+       "updatedAt": "<iso-date:24>"
+      },
+      "<+0 more>"
+     ]
+    },
+    "resolvedRepositoryIdentityRoots": [
+     "<string:23>",
+     "<+0 more>"
+    ]
+   }
+  ]
+ }
+]

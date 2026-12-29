@@ -1,0 +1,27 @@
+[
+ {
+  "_tag": "Exit",
+  "requestId": "1",
+  "exit": {
+   "_tag": "Failure",
+   "cause": [
+    {
+     "_tag": "Fail",
+     "error": {
+      "_tag": "OrchestrationV2GetThreadProjectionError",
+      "threadId": "does-not-exist",
+      "message": "Failed to load orchestration V2 thread does-not-exist",
+      "cause": {
+       "name": "OrchestratorProjectionError",
+       "message": "Failed to load orchestration projection for thread does-not-exist.",
+       "cause": {
+        "name": "ProjectionStoreThreadNotFoundError",
+        "message": "No orchestration projection exists for thread does-not-exist."
+       }
+      }
+     }
+    }
+   ]
+  }
+ }
+]

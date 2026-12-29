@@ -1,0 +1,156 @@
+[
+ {
+  "_tag": "Chunk",
+  "requestId": "1",
+  "values": [
+   {
+    "kind": "snapshot",
+    "snapshot": {
+     "schemaVersion": "<number>",
+     "snapshotSequence": 3528569,
+     "threads": [],
+     "archivedThreads": [],
+     "projects": [
+      {
+       "id": "<string:36>",
+       "title": "<string:9>",
+       "hasCustomTitle": true,
+       "workspaceRoot": "<string:21>",
+       "repositoryIdentity": {
+        "canonicalKey": "<string:27>",
+        "locator": {
+         "source": "<string:10>",
+         "remoteName": "<string:6>",
+         "remoteUrl": "<string:35>"
+        },
+        "rootPath": "<string:21>",
+        "displayName": "<string:16>",
+        "provider": "<string:6>",
+        "owner": "<string:6>",
+        "name": "<string:9>"
+       },
+       "defaultModelSelection": null,
+       "defaultThreadEnvMode": null,
+       "autoPull": false,
+       "faviconPath": null,
+       "projectIcon": null,
+       "scripts": [],
+       "trackedFolders": [],
+       "pinnedAt": null,
+       "archivedAt": null,
+       "createdAt": "<iso-date:24>",
+       "updatedAt": "<iso-date:24>"
+      },
+      "<+1 more>"
+     ]
+    },
+    "resolvedRepositoryIdentityRoots": [
+     "<string:21>",
+     "<+1 more>"
+    ]
+   }
+  ]
+ },
+ {
+  "_tag": "Chunk",
+  "requestId": "1",
+  "values": [
+   {
+    "kind": "thread.updated",
+    "sequence": 3528569,
+    "location": "active",
+    "thread": {
+     "createdBy": "<string:4>",
+     "creationSource": "<string:3>",
+     "id": "<string:36>",
+     "projectId": "<string:36>",
+     "title": "<string:87>",
+     "providerInstanceId": "<string:20>",
+     "modelSelection": {
+      "instanceId": "<string:20>",
+      "model": "<string:15>"
+     },
+     "runtimeMode": "<string:11>",
+     "interactionMode": "<string:7>",
+     "branch": "<string:6>",
+     "worktreePath": null,
+     "pullRequests": [],
+     "lineage": {
+      "parentThreadId": null,
+      "relationshipToParent": null,
+      "rootThreadId": "<string:36>"
+     },
+     "forkedFrom": null,
+     "activeProviderThreadId": "<string:38>",
+     "latestRunId": "<string:58>",
+     "latestRunRequestedAt": "<iso-date:24>",
+     "latestRunStartedAt": "<iso-date:24>",
+     "latestRunCompletedAt": null,
+     "latestRunStopRequested": false,
+     "latestRunBackgroundWake": true,
+     "latestRunQuiet": false,
+     "activeRunId": "<string:58>",
+     "activityRunStartedAt": "<iso-date:24>",
+     "activityRunStatus": "<string:7>",
+     "blockedOnThreadWait": false,
+     "handoffBlocked": true,
+     "status": "running",
+     "lastError": null,
+     "lastErrorClass": null,
+     "lastErrorCode": null,
+     "usageLimitResetAt": null,
+     "pendingRuntimeRequest": null,
+     "pendingGuestMessageCount": "<number>",
+     "latestVisibleMessage": null,
+     "latestUserMessageAt": "<iso-date:24>",
+     "latestUserAuthoredMessageAt": "<iso-date:24>",
+     "hasActionableProposedPlan": false,
+     "pendingBackgroundTasks": [],
+     "providerInstanceHistory": [
+      "<string:20>",
+      "<+0 more>"
+     ],
+     "goal": null,
+     "tokenThroughput": {
+      "outputTokens": "<number>",
+      "effectiveDurationMs": "<number>",
+      "totalDurationMs": "<number>",
+      "ttftMs": "<number>",
+      "ttftCallCount": "<number>",
+      "decodeOutputTokens": "<number>",
+      "decodeDurationMs": "<number>",
+      "turnCount": "<number>",
+      "ttftTurnCount": "<number>"
+     },
+     "itemCount": "<number>",
+     "visibleItemCount": "<number>",
+     "createdAt": "<iso-date:24>",
+     "updatedAt": "<iso-date:24>",
+     "archivedAt": null,
+     "settledOverride": null,
+     "settledAt": null,
+     "unsettledAt": null,
+     "snoozedUntil": null,
+     "snoozedAt": null,
+     "limitRecovery": null,
+     "pinnedAt": null,
+     "autoSettleDisabledAt": null,
+     "pinOrderKey": null,
+     "lastVisitedAt": "<iso-date:24>",
+     "opens": {
+      "openedAt": "<number>",
+      "score": "<number>",
+      "picks": []
+     },
+     "titleRegeneration": null,
+     "lastTitleRegeneration": null,
+     "deletedAt": null
+    }
+   },
+   {
+    "kind": "synchronized",
+    "throughSequence": 3528569
+   }
+  ]
+ }
+]

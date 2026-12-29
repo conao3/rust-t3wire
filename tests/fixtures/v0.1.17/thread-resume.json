@@ -1,0 +1,632 @@
+[
+ {
+  "_tag": "Chunk",
+  "requestId": "1",
+  "values": [
+   {
+    "kind": "event",
+    "sequence": 3527868,
+    "event": {
+     "id": "<string:42>",
+     "threadId": "<string:36>",
+     "runId": "<string:57>",
+     "nodeId": "<string:161>",
+     "driver": "<string:11>",
+     "providerInstanceId": "<string:20>",
+     "occurredAt": "<iso-date:24>",
+     "type": "node.updated",
+     "payload": {
+      "id": "<string:161>",
+      "threadId": "<string:36>",
+      "runId": "<string:57>",
+      "parentNodeId": "<string:31>",
+      "rootNodeId": "<string:31>",
+      "kind": "reasoning",
+      "status": "running",
+      "countsForRun": false,
+      "providerThreadId": "<string:38>",
+      "providerTurnId": "<string:137>",
+      "nativeItemRef": {
+       "driver": "<string:11>",
+       "nativeId": "<string:70>",
+       "strength": "<string:4>"
+      },
+      "runtimeRequestId": null,
+      "checkpointScopeId": null,
+      "startedAt": "<iso-date:24>",
+      "completedAt": null
+     }
+    }
+   },
+   {
+    "kind": "event",
+    "sequence": 3527869,
+    "event": {
+     "id": "<string:42>",
+     "threadId": "<string:36>",
+     "runId": "<string:57>",
+     "nodeId": "<string:161>",
+     "driver": "<string:11>",
+     "providerInstanceId": "<string:20>",
+     "occurredAt": "<iso-date:24>",
+     "type": "turn-item.updated",
+     "payload": {
+      "id": "<string:166>",
+      "threadId": "<string:36>",
+      "runId": "<string:57>",
+      "nodeId": "<string:161>",
+      "providerThreadId": "<string:38>",
+      "providerTurnId": "<string:137>",
+      "nativeItemRef": {
+       "driver": "<string:11>",
+       "nativeId": "<string:70>",
+       "strength": "<string:4>"
+      },
+      "parentItemId": null,
+      "ordinal": 3000068,
+      "status": "running",
+      "title": null,
+      "startedAt": "<iso-date:24>",
+      "completedAt": null,
+      "updatedAt": "<iso-date:24>",
+      "type": "reasoning",
+      "text": "<string:125>",
+      "streaming": true
+     }
+    }
+   },
+   {
+    "kind": "event",
+    "sequence": 3527888,
+    "event": {
+     "id": "<string:42>",
+     "threadId": "<string:36>",
+     "runId": "<string:57>",
+     "nodeId": "<string:161>",
+     "driver": "<string:11>",
+     "providerInstanceId": "<string:20>",
+     "occurredAt": "<iso-date:24>",
+     "type": "node.updated",
+     "payload": {
+      "id": "<string:161>",
+      "threadId": "<string:36>",
+      "runId": "<string:57>",
+      "parentNodeId": "<string:31>",
+      "rootNodeId": "<string:31>",
+      "kind": "reasoning",
+      "status": "completed",
+      "countsForRun": false,
+      "providerThreadId": "<string:38>",
+      "providerTurnId": "<string:137>",
+      "nativeItemRef": {
+       "driver": "<string:11>",
+       "nativeId": "<string:70>",
+       "strength": "<string:4>"
+      },
+      "runtimeRequestId": null,
+      "checkpointScopeId": null,
+      "startedAt": "<iso-date:24>",
+      "completedAt": "<iso-date:24>"
+     }
+    }
+   },
+   {
+    "kind": "event",
+    "sequence": 3527889,
+    "event": {
+     "id": "<string:42>",
+     "threadId": "<string:36>",
+     "runId": "<string:57>",
+     "nodeId": "<string:161>",
+     "driver": "<string:11>",
+     "providerInstanceId": "<string:20>",
+     "occurredAt": "<iso-date:24>",
+     "type": "turn-item.updated",
+     "payload": {
+      "id": "<string:166>",
+      "threadId": "<string:36>",
+      "runId": "<string:57>",
+      "nodeId": "<string:161>",
+      "providerThreadId": "<string:38>",
+      "providerTurnId": "<string:137>",
+      "nativeItemRef": {
+       "driver": "<string:11>",
+       "nativeId": "<string:70>",
+       "strength": "<string:4>"
+      },
+      "parentItemId": null,
+      "ordinal": 3000068,
+      "status": "completed",
+      "title": null,
+      "startedAt": "<iso-date:24>",
+      "completedAt": "<iso-date:24>",
+      "updatedAt": "<iso-date:24>",
+      "type": "reasoning",
+      "text": "<string:125>",
+      "streaming": false
+     }
+    }
+   },
+   {
+    "kind": "event",
+    "sequence": 3527895,
+    "event": {
+     "id": "<string:42>",
+     "threadId": "<string:36>",
+     "runId": "<string:57>",
+     "nodeId": "<string:31>",
+     "driver": "<string:11>",
+     "providerInstanceId": "<string:20>",
+     "occurredAt": "<iso-date:24>",
+     "type": "provider-thread.updated",
+     "payload": {
+      "id": "<string:38>",
+      "driver": "<string:11>",
+      "providerInstanceId": "<string:20>",
+      "providerSessionId": "<string:136>",
+      "appThreadId": "<string:36>",
+      "ownerNodeId": null,
+      "nativeThreadRef": {
+       "driver": "<string:11>",
+       "nativeId": "<string:36>",
+       "strength": "<string:6>"
+      },
+      "nativeConversationHeadRef": null,
+      "status": "active",
+      "firstRunOrdinal": "<number>",
+      "lastRunOrdinal": "<number>",
+      "handoffIds": [],
+      "forkedFrom": null,
+      "pendingBackgroundTasks": [],
+      "contextUsage": {
+       "usedTokens": "<number>",
+       "maxTokens": "<number>"
+      },
+      "nativeMetadata": {
+       "title": "<string:23>",
+       "itemIdentityVersion": "<number>"
+      },
+      "goal": null,
+      "createdAt": "<iso-date:24>",
+      "updatedAt": "<iso-date:24>"
+     }
+    }
+   },
+   {
+    "kind": "event",
+    "sequence": 3527896,
+    "event": {
+     "id": "<string:42>",
+     "threadId": "<string:36>",
+     "runId": "<string:57>",
+     "nodeId": "<string:161>",
+     "driver": "<string:11>",
+     "providerInstanceId": "<string:20>",
+     "occurredAt": "<iso-date:24>",
+     "type": "node.updated",
+     "payload": {
+      "id": "<string:161>",
+      "threadId": "<string:36>",
+      "runId": "<string:57>",
+      "parentNodeId": "<string:31>",
+      "rootNodeId": "<string:31>",
+      "kind": "assistant_message",
+      "status": "completed",
+      "countsForRun": false,
+      "providerThreadId": "<string:38>",
+      "providerTurnId": "<string:137>",
+      "nativeItemRef": {
+       "driver": "<string:11>",
+       "nativeId": "<string:70>",
+       "strength": "<string:4>"
+      },
+      "runtimeRequestId": null,
+      "checkpointScopeId": null,
+      "startedAt": "<iso-date:24>",
+      "completedAt": "<iso-date:24>"
+     }
+    }
+   },
+   {
+    "kind": "event",
+    "sequence": 3527897,
+    "event": {
+     "id": "<string:42>",
+     "threadId": "<string:36>",
+     "runId": "<string:57>",
+     "nodeId": "<string:161>",
+     "driver": "<string:11>",
+     "providerInstanceId": "<string:20>",
+     "occurredAt": "<iso-date:24>",
+     "type": "message.updated",
+     "payload": {
+      "createdBy": "<string:5>",
+      "creationSource": "<string:8>",
+      "id": "<string:164>",
+      "threadId": "<string:36>",
+      "runId": "<string:57>",
+      "nodeId": "<string:161>",
+      "role": "<string:9>",
+      "text": "<string:451>",
+      "attachments": [],
+      "streaming": false,
+      "createdAt": "<iso-date:24>",
+      "updatedAt": "<iso-date:24>"
+     }
+    }
+   },
+   {
+    "kind": "event",
+    "sequence": 3527898,
+    "event": {
+     "id": "<string:42>",
+     "threadId": "<string:36>",
+     "runId": "<string:57>",
+     "nodeId": "<string:161>",
+     "driver": "<string:11>",
+     "providerInstanceId": "<string:20>",
+     "occurredAt": "<iso-date:24>",
+     "type": "turn-item.updated",
+     "payload": {
+      "id": "<string:166>",
+      "threadId": "<string:36>",
+      "runId": "<string:57>",
+      "nodeId": "<string:161>",
+      "providerThreadId": "<string:38>",
+      "providerTurnId": "<string:137>",
+      "nativeItemRef": {
+       "driver": "<string:11>",
+       "nativeId": "<string:70>",
+       "strength": "<string:4>"
+      },
+      "parentItemId": null,
+      "ordinal": 3000069,
+      "status": "completed",
+      "title": null,
+      "startedAt": "<iso-date:24>",
+      "completedAt": "<iso-date:24>",
+      "updatedAt": "<iso-date:24>",
+      "type": "assistant_message",
+      "messageId": "<string:164>",
+      "text": "<string:451>",
+      "streaming": false
+     }
+    }
+   },
+   {
+    "kind": "event",
+    "sequence": 3527899,
+    "event": {
+     "id": "<string:42>",
+     "threadId": "<string:36>",
+     "runId": "<string:57>",
+     "nodeId": "<string:31>",
+     "driver": "<string:11>",
+     "providerInstanceId": "<string:20>",
+     "occurredAt": "<iso-date:24>",
+     "type": "provider-turn.updated",
+     "payload": {
+      "id": "<string:137>",
+      "providerThreadId": "<string:38>",
+      "nodeId": "<string:31>",
+      "runAttemptId": "<string:36>",
+      "nativeTurnRef": {
+       "driver": "<string:11>",
+       "nativeId": "<string:43>",
+       "strength": "<string:4>"
+      },
+      "ordinal": 3,
+      "status": "completed",
+      "startedAt": "<iso-date:24>",
+      "completedAt": "<iso-date:24>",
+      "turnTokenUsage": {
+       "usageScope": "<string:10>",
+       "cachedInputTokens": "<number>",
+       "cacheCreationTokens": "<number>",
+       "reasoningTokens": "<number>",
+       "hasSubagents": false,
+       "models": [
+        "<string:20>",
+        "<+0 more>"
+       ],
+       "usageStatus": "<string:8>",
+       "inputTokens": "<number>",
+       "outputTokens": "<number>"
+      },
+      "throughput": {
+       "outputTokens": "<number>",
+       "effectiveDurationMs": "<number>",
+       "totalDurationMs": "<number>",
+       "ttftMs": "<number>",
+       "ttftCallCount": "<number>",
+       "decodeOutputTokens": "<number>",
+       "decodeDurationMs": "<number>"
+      },
+      "model": "<string:20>"
+     }
+    }
+   },
+   {
+    "kind": "event",
+    "sequence": 3527900,
+    "event": {
+     "id": "<string:42>",
+     "threadId": "<string:36>",
+     "runId": "<string:57>",
+     "nodeId": "<string:31>",
+     "driver": "<string:11>",
+     "providerInstanceId": "<string:20>",
+     "occurredAt": "<iso-date:24>",
+     "type": "provider-thread.updated",
+     "payload": {
+      "id": "<string:38>",
+      "driver": "<string:11>",
+      "providerInstanceId": "<string:20>",
+      "providerSessionId": "<string:136>",
+      "appThreadId": "<string:36>",
+      "ownerNodeId": null,
+      "nativeThreadRef": {
+       "driver": "<string:11>",
+       "nativeId": "<string:36>",
+       "strength": "<string:6>"
+      },
+      "nativeConversationHeadRef": null,
+      "status": "active",
+      "firstRunOrdinal": "<number>",
+      "lastRunOrdinal": "<number>",
+      "handoffIds": [],
+      "forkedFrom": null,
+      "pendingBackgroundTasks": [],
+      "contextUsage": {
+       "usedTokens": "<number>",
+       "maxTokens": "<number>"
+      },
+      "nativeMetadata": {
+       "title": "<string:23>",
+       "itemIdentityVersion": "<number>"
+      },
+      "goal": null,
+      "createdAt": "<iso-date:24>",
+      "updatedAt": "<iso-date:24>"
+     }
+    }
+   },
+   {
+    "kind": "event",
+    "sequence": 3527901,
+    "event": {
+     "id": "<string:42>",
+     "threadId": "<string:36>",
+     "runId": "<string:57>",
+     "nodeId": "<string:31>",
+     "providerInstanceId": "<string:20>",
+     "occurredAt": "<iso-date:24>",
+     "type": "run-attempt.updated",
+     "payload": {
+      "id": "<string:36>",
+      "nativeThreadId": "<string:36>",
+      "runId": "<string:57>",
+      "attemptOrdinal": "<number>",
+      "rootNodeId": "<string:31>",
+      "providerInstanceId": "<string:20>",
+      "providerThreadId": "<string:38>",
+      "providerTurnId": null,
+      "reason": "initial",
+      "status": "completed",
+      "startedAt": "<iso-date:24>",
+      "completedAt": "<iso-date:24>",
+      "startedModes": {
+       "runtimeMode": "<string:11>",
+       "interactionMode": "<string:7>"
+      }
+     }
+    }
+   },
+   {
+    "kind": "event",
+    "sequence": 3527902,
+    "event": {
+     "id": "<string:42>",
+     "threadId": "<string:36>",
+     "runId": "<string:57>",
+     "nodeId": "<string:31>",
+     "providerInstanceId": "<string:20>",
+     "occurredAt": "<iso-date:24>",
+     "type": "run.updated",
+     "payload": {
+      "id": "<string:57>",
+      "threadId": "<string:36>",
+      "ordinal": 3,
+      "providerInstanceId": "<string:20>",
+      "modelSelection": {
+       "instanceId": "<string:20>",
+       "model": "<string:15>"
+      },
+      "providerThreadId": "<string:38>",
+      "userMessageId": "<string:36>",
+      "rootNodeId": "<string:31>",
+      "activeAttemptId": "<string:36>",
+      "status": "completed",
+      "queuePosition": null,
+      "requestedAt": "<iso-date:24>",
+      "startedAt": "<iso-date:24>",
+      "completedAt": "<iso-date:24>",
+      "checkpointId": null,
+      "contextHandoffId": null
+     }
+    }
+   },
+   {
+    "kind": "event",
+    "sequence": 3527903,
+    "event": {
+     "id": "<string:42>",
+     "threadId": "<string:36>",
+     "runId": "<string:57>",
+     "nodeId": "<string:31>",
+     "providerInstanceId": "<string:20>",
+     "occurredAt": "<iso-date:24>",
+     "type": "node.updated",
+     "payload": {
+      "id": "<string:31>",
+      "threadId": "<string:36>",
+      "runId": "<string:57>",
+      "parentNodeId": null,
+      "rootNodeId": "<string:31>",
+      "kind": "root_turn",
+      "status": "completed",
+      "countsForRun": true,
+      "providerThreadId": "<string:38>",
+      "providerTurnId": null,
+      "nativeItemRef": null,
+      "runtimeRequestId": null,
+      "checkpointScopeId": "<string:70>",
+      "startedAt": "<iso-date:24>",
+      "completedAt": "<iso-date:24>"
+     }
+    }
+   },
+   {
+    "kind": "event",
+    "sequence": 3527904,
+    "event": {
+     "id": "<string:42>",
+     "threadId": "<string:36>",
+     "providerInstanceId": "<string:20>",
+     "occurredAt": "<iso-date:24>",
+     "type": "provider-thread.updated",
+     "payload": {
+      "id": "<string:38>",
+      "driver": "<string:11>",
+      "providerInstanceId": "<string:20>",
+      "providerSessionId": "<string:136>",
+      "appThreadId": "<string:36>",
+      "ownerNodeId": null,
+      "nativeThreadRef": {
+       "driver": "<string:11>",
+       "nativeId": "<string:36>",
+       "strength": "<string:6>"
+      },
+      "nativeConversationHeadRef": null,
+      "status": "idle",
+      "firstRunOrdinal": "<number>",
+      "lastRunOrdinal": "<number>",
+      "handoffIds": [],
+      "forkedFrom": null,
+      "pendingBackgroundTasks": [],
+      "contextUsage": {
+       "usedTokens": "<number>",
+       "maxTokens": "<number>"
+      },
+      "nativeMetadata": {
+       "title": "<string:23>",
+       "itemIdentityVersion": "<number>"
+      },
+      "goal": null,
+      "createdAt": "<iso-date:24>",
+      "updatedAt": "<iso-date:24>"
+     }
+    }
+   },
+   {
+    "kind": "event",
+    "sequence": 3527905,
+    "event": {
+     "id": "<string:42>",
+     "threadId": "<string:36>",
+     "runId": "<string:57>",
+     "nodeId": "<string:31>",
+     "driver": "<string:11>",
+     "providerInstanceId": "<string:20>",
+     "occurredAt": "<iso-date:24>",
+     "type": "checkpoint.captured",
+     "payload": {
+      "id": "<string:102>",
+      "threadId": "<string:36>",
+      "scopeId": "<string:70>",
+      "runId": "<string:57>",
+      "nodeId": "<string:31>",
+      "parentCheckpointId": "<string:102>",
+      "ordinalWithinScope": 3,
+      "appRunOrdinal": "<number>",
+      "ref": "<string:90>",
+      "status": "ready",
+      "files": [],
+      "capturedAt": "<iso-date:24>"
+     }
+    }
+   },
+   {
+    "kind": "event",
+    "sequence": 3527906,
+    "event": {
+     "id": "<string:42>",
+     "threadId": "<string:36>",
+     "runId": "<string:57>",
+     "nodeId": "<string:31>",
+     "driver": "<string:11>",
+     "providerInstanceId": "<string:20>",
+     "occurredAt": "<iso-date:24>",
+     "type": "turn-item.updated",
+     "payload": {
+      "id": "<string:174>",
+      "threadId": "<string:36>",
+      "runId": "<string:57>",
+      "nodeId": "<string:31>",
+      "providerThreadId": "<string:38>",
+      "providerTurnId": null,
+      "nativeItemRef": null,
+      "parentItemId": null,
+      "ordinal": 3000070,
+      "status": "completed",
+      "title": null,
+      "startedAt": "<iso-date:24>",
+      "completedAt": "<iso-date:24>",
+      "updatedAt": "<iso-date:24>",
+      "type": "checkpoint",
+      "checkpointId": "<string:102>",
+      "scopeId": "<string:70>",
+      "files": []
+     }
+    }
+   },
+   {
+    "kind": "event",
+    "sequence": 3527907,
+    "event": {
+     "id": "<string:42>",
+     "threadId": "<string:36>",
+     "runId": "<string:57>",
+     "nodeId": "<string:31>",
+     "providerInstanceId": "<string:20>",
+     "occurredAt": "<iso-date:24>",
+     "type": "run.updated",
+     "payload": {
+      "id": "<string:57>",
+      "threadId": "<string:36>",
+      "ordinal": 3,
+      "providerInstanceId": "<string:20>",
+      "modelSelection": {
+       "instanceId": "<string:20>",
+       "model": "<string:15>"
+      },
+      "providerThreadId": "<string:38>",
+      "userMessageId": "<string:36>",
+      "rootNodeId": "<string:31>",
+      "activeAttemptId": "<string:36>",
+      "status": "completed",
+      "queuePosition": null,
+      "requestedAt": "<iso-date:24>",
+      "startedAt": "<iso-date:24>",
+      "completedAt": "<iso-date:24>",
+      "checkpointId": "<string:102>",
+      "contextHandoffId": null
+     }
+    }
+   },
+   {
+    "kind": "synchronized"
+   }
+  ]
+ }
+]

@@ -1,0 +1,15 @@
+[
+ {
+  "_tag": "Exit",
+  "requestId": "1",
+  "exit": {
+   "_tag": "Failure",
+   "cause": [
+    {
+     "_tag": "Die",
+     "defect": "Expected string\n  at [\"threadId\"]"
+    }
+   ]
+  }
+ }
+]

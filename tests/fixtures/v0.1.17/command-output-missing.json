@@ -1,0 +1,19 @@
+[
+ {
+  "_tag": "Exit",
+  "requestId": "1",
+  "exit": {
+   "_tag": "Failure",
+   "cause": [
+    {
+     "_tag": "Fail",
+     "error": {
+      "_tag": "OrchestrationV2CommandOutputError",
+      "threadId": "thread-1",
+      "message": "No such command."
+     }
+    }
+   ]
+  }
+ }
+]

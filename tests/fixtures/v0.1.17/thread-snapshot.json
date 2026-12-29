@@ -1,0 +1,496 @@
+[
+ {
+  "_tag": "Chunk",
+  "requestId": "1",
+  "values": [
+   {
+    "kind": "snapshot",
+    "snapshotSequence": 3527907,
+    "projection": {
+     "thread": {
+      "createdBy": "<string:4>",
+      "creationSource": "<string:3>",
+      "id": "<string:36>",
+      "projectId": "<string:36>",
+      "title": "<string:53>",
+      "providerInstanceId": "<string:20>",
+      "modelSelection": {
+       "instanceId": "<string:20>",
+       "model": "<string:15>"
+      },
+      "runtimeMode": "<string:11>",
+      "interactionMode": "<string:7>",
+      "branch": "<string:6>",
+      "worktreePath": null,
+      "pullRequests": [],
+      "activeProviderThreadId": "<string:38>",
+      "lineage": {
+       "parentThreadId": null,
+       "relationshipToParent": null,
+       "rootThreadId": "<string:36>"
+      },
+      "forkedFrom": null,
+      "createdAt": "<iso-date:24>",
+      "updatedAt": "<iso-date:24>",
+      "archivedAt": null,
+      "settledOverride": null,
+      "settledAt": null,
+      "snoozedUntil": null,
+      "snoozedAt": null,
+      "lastVisitedAt": "<iso-date:24>",
+      "opens": {
+       "openedAt": "<number>",
+       "score": "<number>",
+       "picks": []
+      },
+      "titleRegeneration": null,
+      "titleRenamed": false,
+      "deletedAt": null
+     },
+     "runs": [
+      {
+       "id": "<string:57>",
+       "threadId": "<string:36>",
+       "ordinal": 1,
+       "providerInstanceId": "<string:20>",
+       "modelSelection": {
+        "instanceId": "<string:20>",
+        "model": "<string:15>"
+       },
+       "providerThreadId": "<string:38>",
+       "userMessageId": "<string:36>",
+       "rootNodeId": "<string:31>",
+       "activeAttemptId": "<string:36>",
+       "status": "completed",
+       "queuePosition": null,
+       "requestedAt": "<iso-date:24>",
+       "startedAt": "<iso-date:24>",
+       "completedAt": "<iso-date:24>",
+       "checkpointId": "<string:102>",
+       "contextHandoffId": null,
+       "workspacePreparation": {
+        "type": "root",
+        "branch": "<string:6>"
+       }
+      },
+      "<+2 more>"
+     ],
+     "attempts": [
+      {
+       "id": "<string:36>",
+       "nativeThreadId": "<string:36>",
+       "runId": "<string:57>",
+       "attemptOrdinal": "<number>",
+       "rootNodeId": "<string:31>",
+       "providerInstanceId": "<string:20>",
+       "providerThreadId": "<string:38>",
+       "providerTurnId": null,
+       "reason": "initial",
+       "status": "completed",
+       "startedAt": "<iso-date:24>",
+       "completedAt": "<iso-date:24>",
+       "startedModes": {
+        "runtimeMode": "<string:11>",
+        "interactionMode": "<string:7>"
+       }
+      },
+      "<+2 more>"
+     ],
+     "nodes": [
+      {
+       "id": "<string:31>",
+       "threadId": "<string:36>",
+       "runId": "<string:57>",
+       "parentNodeId": null,
+       "rootNodeId": "<string:31>",
+       "kind": "root_turn",
+       "status": "completed",
+       "countsForRun": true,
+       "providerThreadId": "<string:38>",
+       "providerTurnId": null,
+       "nativeItemRef": null,
+       "runtimeRequestId": null,
+       "checkpointScopeId": "<string:70>",
+       "startedAt": "<iso-date:24>",
+       "completedAt": "<iso-date:24>"
+      },
+      "<+137 more>"
+     ],
+     "subagents": [
+      {
+       "id": "<string:126>",
+       "threadId": "<string:36>",
+       "runId": "<string:57>",
+       "parentNodeId": "<string:31>",
+       "origin": "<string:9>",
+       "createdBy": "<string:5>",
+       "driver": "<string:11>",
+       "providerInstanceId": "<string:13>",
+       "providerThreadId": null,
+       "childThreadId": "<string:128>",
+       "nativeTaskRef": null,
+       "prompt": "<string:4428>",
+       "title": "<string:35>",
+       "model": "<string:16>",
+       "modelSelection": {
+        "instanceId": "<string:13>",
+        "model": "<string:16>",
+        "options": [
+         {
+          "id": "<string:6>",
+          "value": "<string:6>"
+         },
+         "<+1 more>"
+        ]
+       },
+       "completionWake": "<string:6>",
+       "status": "running",
+       "result": null,
+       "startedAt": "<iso-date:24>",
+       "completedAt": null,
+       "updatedAt": "<iso-date:24>"
+      },
+      "<+0 more>"
+     ],
+     "providerSessions": [
+      {
+       "id": "<string:136>",
+       "driver": "<string:11>",
+       "providerInstanceId": "<string:20>",
+       "status": "ready",
+       "cwd": "<string:21>",
+       "model": "<string:15>",
+       "capabilities": {
+        "sessions": {
+         "supportsMultipleProviderThreadsPerSession": false,
+         "supportsModelSwitchInSession": true,
+         "supportsProviderSwitchingViaHandoff": true,
+         "supportsRuntimeModeSwitchInSession": true,
+         "pendingRequestsSurviveRestart": false
+        },
+        "threads": {
+         "canCreateEmptyThread": true,
+         "canReadThreadSnapshot": true,
+         "canRollbackThread": true,
+         "canForkThread": true,
+         "canForkFromTurn": false,
+         "canForkFromSubagentThread": false,
+         "exposesNativeThreadId": true
+        },
+        "turns": {
+         "supportsNativeGoals": true,
+         "exposesNativeTurnId": false,
+         "emitsTurnStarted": true,
+         "emitsTurnCompleted": true,
+         "supportsInterrupt": true,
+         "supportsNativeResume": false,
+         "supportsActiveSteering": true,
+         "supportsSteeringByInterruptRestart": true,
+         "supportsQueuedMessages": true,
+         "terminalStatusQuality": "<string:6>"
+        },
+        "streaming": {
+         "streamsAssistantText": true,
+         "streamsReasoning": true,
+         "streamsToolOutput": true,
+         "streamsPlanText": false,
+         "emitsMessageCompleted": true
+        },
+        "tools": {
+         "exposesToolItemIds": true,
+         "emitsToolStarted": true,
+         "emitsToolCompleted": true,
+         "emitsToolOutput": true,
+         "supportsMcpTools": true,
+         "supportsDynamicToolCallbacks": false,
+         "supportsBackgroundWait": true
+        },
+        "approvals": {
+         "supportsCommandApproval": true,
+         "supportsFileReadApproval": true,
+         "supportsFileChangeApproval": true,
+         "supportsApplyPatchApproval": false,
+         "approvalsHaveNativeRequestIds": false,
+         "approvalCallbacksAreLiveOnly": true,
+         "approvalsCanOriginateFromSubagents": false
+        },
+        "planning": {
+         "emitsPlanUpdated": true,
+         "emitsTodoList": true,
+         "emitsProposedPlan": false,
+         "supportsStructuredQuestions": true,
+         "planDeltasHaveItemIds": false
+        },
+        "subagents": {
+         "supportsSubagents": true,
+         "exposesSubagentThreadIds": false,
+         "emitsSubagentLifecycle": false,
+         "canWaitForSubagents": false,
+         "canCloseSubagents": false,
+         "canForkSubagentThread": false
+        },
+        "context": {
+         "acceptsSystemContext": false,
+         "acceptsDeveloperContext": false,
+         "acceptsSyntheticUserContext": true,
+         "canGenerateSummaries": true,
+         "canConsumeHandoffSummaries": true,
+         "supportsDeltaHandoff": true,
+         "supportsFullThreadHandoff": true,
+         "maxRecommendedHandoffChars": null
+        },
+        "checkpointing": {
+         "appCanCheckpointFilesystem": true,
+         "supportsNestedCheckpointScopes": true,
+         "providerCanRollbackConversation": false,
+         "providerRollbackReturnsSnapshot": true,
+         "providerCanReadConversationSnapshot": true
+        },
+        "identity": {
+         "nativeThreadIds": "<string:6>",
+         "nativeTurnIds": "<string:4>",
+         "nativeItemIds": "<string:4>",
+         "nativeRequestIds": "<string:4>"
+        },
+        "runtimePolicy": {
+         "enforcement": "<string:15>"
+        }
+       },
+       "extensionStatuses": [],
+       "createdAt": "<iso-date:24>",
+       "updatedAt": "<iso-date:24>",
+       "lastError": null
+      },
+      "<+0 more>"
+     ],
+     "providerThreads": [
+      {
+       "id": "<string:38>",
+       "driver": "<string:11>",
+       "providerInstanceId": "<string:20>",
+       "providerSessionId": "<string:136>",
+       "appThreadId": "<string:36>",
+       "ownerNodeId": null,
+       "nativeThreadRef": {
+        "driver": "<string:11>",
+        "nativeId": "<string:36>",
+        "strength": "<string:6>"
+       },
+       "nativeConversationHeadRef": null,
+       "status": "idle",
+       "firstRunOrdinal": "<number>",
+       "lastRunOrdinal": "<number>",
+       "handoffIds": [],
+       "forkedFrom": null,
+       "pendingBackgroundTasks": [],
+       "contextUsage": {
+        "usedTokens": "<number>",
+        "maxTokens": "<number>"
+       },
+       "nativeMetadata": {
+        "title": "<string:23>",
+        "itemIdentityVersion": "<number>"
+       },
+       "goal": null,
+       "createdAt": "<iso-date:24>",
+       "updatedAt": "<iso-date:24>"
+      },
+      "<+0 more>"
+     ],
+     "providerTurns": [
+      {
+       "id": "<string:137>",
+       "providerThreadId": "<string:38>",
+       "nodeId": "<string:31>",
+       "runAttemptId": "<string:36>",
+       "nativeTurnRef": {
+        "driver": "<string:11>",
+        "nativeId": "<string:43>",
+        "strength": "<string:4>"
+       },
+       "ordinal": 1,
+       "status": "completed",
+       "startedAt": "<iso-date:24>",
+       "completedAt": "<iso-date:24>",
+       "turnTokenUsage": {
+        "usageScope": "<string:10>",
+        "cachedInputTokens": "<number>",
+        "cacheCreationTokens": "<number>",
+        "reasoningTokens": "<number>",
+        "hasSubagents": false,
+        "models": [
+         "<string:20>",
+         "<+0 more>"
+        ],
+        "usageStatus": "<string:8>",
+        "inputTokens": "<number>",
+        "outputTokens": "<number>"
+       },
+       "throughput": {
+        "outputTokens": "<number>",
+        "effectiveDurationMs": "<number>",
+        "totalDurationMs": "<number>",
+        "ttftMs": "<number>",
+        "ttftCallCount": "<number>",
+        "decodeOutputTokens": "<number>",
+        "decodeDurationMs": "<number>"
+       },
+       "model": "<string:20>"
+      },
+      "<+2 more>"
+     ],
+     "runtimeRequests": [],
+     "messages": [
+      {
+       "createdBy": "<string:4>",
+       "creationSource": "<string:3>",
+       "id": "<string:36>",
+       "threadId": "<string:36>",
+       "runId": "<string:57>",
+       "nodeId": "<string:31>",
+       "role": "<string:4>",
+       "text": "<string:25>",
+       "attachments": [],
+       "streaming": false,
+       "createdAt": "<iso-date:24>",
+       "updatedAt": "<iso-date:24>"
+      },
+      "<+5 more>"
+     ],
+     "plans": [],
+     "turnItems": [
+      {
+       "id": "<string:54>",
+       "threadId": "<string:36>",
+       "runId": "<string:57>",
+       "nodeId": "<string:31>",
+       "providerThreadId": "<string:38>",
+       "providerTurnId": null,
+       "nativeItemRef": null,
+       "parentItemId": null,
+       "ordinal": 1000001,
+       "status": "completed",
+       "title": null,
+       "startedAt": "<iso-date:24>",
+       "completedAt": "<iso-date:24>",
+       "updatedAt": "<iso-date:24>",
+       "createdBy": "<string:4>",
+       "creationSource": "<string:3>",
+       "type": "user_message",
+       "messageId": "<string:36>",
+       "inputIntent": "<string:10>",
+       "text": "<string:25>",
+       "attachments": []
+      },
+      "<+141 more>"
+     ],
+     "checkpointScopes": [
+      {
+       "id": "<string:70>",
+       "threadId": "<string:36>",
+       "runId": "<string:57>",
+       "nodeId": "<string:31>",
+       "parentScopeId": null,
+       "providerThreadId": "<string:38>",
+       "kind": "root_run",
+       "ordinalWithinParent": 0,
+       "advancesAppRunCount": true,
+       "cwd": "<string:21>",
+       "createdAt": "<iso-date:24>"
+      },
+      "<+0 more>"
+     ],
+     "checkpoints": [
+      {
+       "id": "<string:102>",
+       "threadId": "<string:36>",
+       "scopeId": "<string:70>",
+       "runId": null,
+       "nodeId": "<string:31>",
+       "parentCheckpointId": null,
+       "ordinalWithinScope": 0,
+       "appRunOrdinal": null,
+       "ref": "<string:90>",
+       "status": "ready",
+       "files": [],
+       "capturedAt": "<iso-date:24>"
+      },
+      "<+3 more>"
+     ],
+     "contextHandoffs": [],
+     "contextTransfers": [
+      {
+       "id": "<string:279>",
+       "type": "subagent_spawn",
+       "sourceThreadId": "<string:36>",
+       "targetThreadId": "<string:128>",
+       "sourcePoint": {
+        "threadId": "<string:36>",
+        "runId": "<string:57>",
+        "turnItemId": "<string:131>",
+        "providerThreadRef": {
+         "driver": "<string:11>",
+         "nativeId": "<string:36>",
+         "strength": "<string:6>"
+        },
+        "providerTurnRef": {
+         "driver": "<string:11>",
+         "nativeId": "<string:43>",
+         "strength": "<string:4>"
+        }
+       },
+       "basePoint": null,
+       "sourceProviderInstanceId": "<string:20>",
+       "targetProviderInstanceId": "<string:13>",
+       "targetRunId": "<string:161>",
+       "status": "consumed",
+       "resolution": null,
+       "createdBy": "<string:5>",
+       "error": null,
+       "createdAt": "<iso-date:24>",
+       "updatedAt": "<iso-date:24>",
+       "consumedAt": "<iso-date:24>"
+      },
+      "<+0 more>"
+     ],
+     "visibleTurnItems": [
+      {
+       "position": "<number>",
+       "visibility": "<string:5>",
+       "sourceThreadId": "<string:36>",
+       "sourceItemId": "<string:54>",
+       "item": {
+        "id": "<string:54>",
+        "threadId": "<string:36>",
+        "runId": "<string:57>",
+        "nodeId": "<string:31>",
+        "providerThreadId": "<string:38>",
+        "providerTurnId": null,
+        "nativeItemRef": null,
+        "parentItemId": null,
+        "ordinal": 1000001,
+        "status": "completed",
+        "title": null,
+        "startedAt": "<iso-date:24>",
+        "completedAt": "<iso-date:24>",
+        "updatedAt": "<iso-date:24>",
+        "createdBy": "<string:4>",
+        "creationSource": "<string:3>",
+        "type": "user_message",
+        "messageId": "<string:36>",
+        "inputIntent": "<string:10>",
+        "text": "<string:25>",
+        "attachments": []
+       }
+      },
+      "<+141 more>"
+     ],
+     "updatedAt": "<iso-date:24>"
+    }
+   },
+   {
+    "kind": "synchronized"
+   }
+  ]
+ }
+]

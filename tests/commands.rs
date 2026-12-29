@@ -1,0 +1,565 @@
+//! Single calls, parameters, tokens and exit codes.
+
+mod common;
+
+use common::{Host, Peer, Server, Setup, TOKEN};
+use serde_json::{Value, json};
+use std::os::unix::fs::PermissionsExt;
+
+/// Answers every request with `value`.
+fn answering(value: Value) -> Server {
+    answering_with(Setup::default(), value)
+}
+
+fn answering_with(setup: Setup, value: Value) -> Server {
+    Server::with(setup, move |mut peer: Peer| {
+        let value = value.clone();
+        async move {
+            peer.expect("Request").await;
+            peer.succeed(value).await;
+            peer.drain().await;
+        }
+    })
+}
+
+const ITEM: [&str; 6] = [
+    "thread",
+    "get-turn-item",
+    "--thread-id",
+    "t",
+    "--item-id",
+    "i",
+];
+const DISPATCH: [&str; 4] = [
+    "orchestration",
+    "dispatch-command",
+    "--command-type",
+    "thread.archive",
+];
+
+#[test]
+fn every_level_has_help() {
+    let host = Host::new();
+    let leaves = [
+        ("thread", "follow-events"),
+        ("thread", "get-turn-item"),
+        ("shell", "follow-updates"),
+        ("shell", "get-thread-family"),
+        ("shell", "get-older-settled-threads"),
+        ("item", "follow-output"),
+        ("request", "respond-request"),
+        ("request", "dismiss-request"),
+        ("orchestration", "dispatch-command"),
+    ];
+    for help in ["help", "--help"] {
+        let mut commands = vec![vec![help]];
+        for (command, subcommand) in leaves {
+            commands.push(vec![command, help]);
+            commands.push(vec![command, subcommand, help]);
+        }
+        for args in commands {
+            let outcome = host.run(&args);
+            assert_eq!(outcome.code, 0, "{args:?}: {}", outcome.stderr);
+            assert!(outcome.stdout.contains("Usage: t3wire"), "{args:?}");
+        }
+    }
+    let version = host.run(&["--version"]);
+    assert_eq!(version.code, 0);
+    assert_eq!(
+        version.stdout,
+        format!("t3wire {}\n", env!("CARGO_PKG_VERSION"))
+    );
+}
+
+#[test]
+fn grammar_errors_exit_with_252() {
+    let host = Host::new();
+    for args in [
+        &[][..],
+        &["thread"],
+        &["threads", "follow-events"],
+        &["thread", "follow-events"],
+        &["thread", "follow-events", "t"],
+        &["thread", "follow-events", "--thread-id", ""],
+        &[
+            "thread",
+            "follow-events",
+            "--thread-id",
+            "t",
+            "--max-events",
+            "0",
+        ],
+        &[
+            "thread",
+            "follow-events",
+            "--thread-id",
+            "t",
+            "--after-sequence",
+            "-1",
+        ],
+        &[
+            "thread",
+            "follow-events",
+            "--thread-id",
+            "t",
+            "--reconnect=yes",
+        ],
+        &["shell", "get-older-settled-threads", "--limit", "51"],
+        &[
+            "shell",
+            "get-older-settled-threads",
+            "--cursor",
+            "settledAt",
+        ],
+        &["--output", "yaml", "shell", "follow-updates"],
+        &[
+            "request",
+            "respond-request",
+            "--thread-id",
+            "t",
+            "--request-id",
+            "r",
+            "--decision",
+            "maybe",
+        ],
+    ] {
+        let outcome = host.run(args);
+        assert_eq!(outcome.code, 252, "{args:?}: {}", outcome.stderr);
+        assert_eq!(outcome.stdout, "", "{args:?}");
+        assert!(!outcome.stderr.is_empty(), "{args:?}");
+    }
+}
+
+#[test]
+fn literal_tokens_and_url_credentials_are_refused_without_echoing_them() {
+    let host = Host::new();
+    for rest in [
+        ["--token", "hunter2"],
+        ["--server-url", "http://me:hunter2@127.0.0.1:1"],
+        ["--server-url", "http://hunter2@127.0.0.1:1"],
+    ] {
+        let args = [&ITEM[..], &rest].concat();
+        let outcome = host.run(&args);
+        assert_eq!(outcome.code, 252, "{rest:?}");
+        assert!(!outcome.stderr.contains("hunter2"), "{}", outcome.stderr);
+    }
+    let environment = host
+        .command(&ITEM)
+        .env("T3_SERVER_URL", "http://me:hunter2@127.0.0.1:1")
+        .spawn()
+        .unwrap();
+    assert_eq!(common::finish(environment).code, 252);
+    std::fs::write(host.path("empty"), "\n").unwrap();
+    for file in ["empty", "missing"] {
+        let token = format!("file://{}", host.path(file).display());
+        let outcome = host.run(&[&ITEM[..], &["--token", &token]].concat());
+        assert_eq!(outcome.code, 252, "{file}");
+    }
+}
+
+#[test]
+fn writing_commands_never_issue_a_token() {
+    let server = answering(json!({"sequence": 1}));
+    let host = Host::new();
+    host.run_server(&server.origin, std::process::id());
+    for args in [
+        &[
+            "request",
+            "dismiss-request",
+            "--thread-id",
+            "t",
+            "--request-id",
+            "r",
+        ][..],
+        &[
+            "request",
+            "respond-request",
+            "--thread-id",
+            "t",
+            "--request-id",
+            "r",
+            "--decision",
+            "accept",
+        ],
+        &[&DISPATCH[..], &["--payload", "threadId=t"]].concat(),
+    ] {
+        let outcome = host.run(args);
+        assert_eq!(outcome.code, 252, "{args:?}");
+        assert!(outcome.stderr.contains("T3_TOKEN"), "{}", outcome.stderr);
+    }
+    assert!(host.t3_calls().is_empty());
+    assert_eq!(server.log.lock().unwrap().upgrades, 0);
+
+    let refused = answering_with(
+        Setup {
+            tokens: vec![],
+            ..Setup::default()
+        },
+        Value::Null,
+    );
+    host.run_server(&refused.origin, std::process::id());
+    let mut command = host.command(&[&DISPATCH[..], &["--payload", "threadId=t"]].concat());
+    let outcome = common::finish(command.env("T3_TOKEN", TOKEN).spawn().unwrap());
+    assert_eq!(outcome.code, 254, "{}", outcome.stderr);
+    assert_eq!(refused.log.lock().unwrap().upgrades, 1);
+    assert!(host.t3_calls().is_empty());
+}
+
+#[test]
+fn a_local_server_gets_a_cached_read_token() {
+    let server = answering_with(
+        Setup {
+            tokens: vec!["issued-1".into()],
+            ..Setup::default()
+        },
+        json!({"item": null}),
+    );
+    let host = Host::new();
+    host.run_server(&server.origin, std::process::id());
+    for _ in 0..2 {
+        let outcome = host.run(&ITEM);
+        assert_eq!(outcome.code, 0, "{}", outcome.stderr);
+    }
+    let base = host.path(".t3");
+    let base = base.display();
+    assert_eq!(
+        host.t3_calls(),
+        [
+            format!("auth session list --json --base-dir {base}"),
+            format!("auth session revoke old --base-dir {base}"),
+            format!(
+                "auth session issue --ttl 30d --label t3wire-read --scope orchestration:read --token-only --base-dir {base}"
+            ),
+        ]
+    );
+    let directory = host.path(".local/state/t3wire/tokens");
+    let mode = |path: &std::path::Path| path.metadata().unwrap().permissions().mode() & 0o777;
+    assert_eq!(mode(&directory), 0o700);
+    let files: Vec<_> = std::fs::read_dir(&directory)
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .collect();
+    let cache = files
+        .iter()
+        .find(|path| path.extension().is_some_and(|name| name == "json"))
+        .unwrap();
+    assert_eq!(cache.file_stem().unwrap().len(), 64);
+    assert!(files.iter().all(|path| mode(path) == 0o600), "{files:?}");
+}
+
+#[test]
+fn a_rejected_cached_token_is_reissued_once() {
+    let host = Host::new();
+    let setup = |token: &str| Setup {
+        tokens: vec![token.into()],
+        ..Setup::default()
+    };
+    let renewed = answering_with(setup("issued-2"), json!({"item": null}));
+    host.run_server(&renewed.origin, std::process::id());
+    let outcome = host.run(&ITEM);
+    assert_eq!(outcome.code, 0, "{}", outcome.stderr);
+    assert_eq!(renewed.log.lock().unwrap().tokens, ["issued-1", "issued-2"]);
+
+    let host = Host::new();
+    let hopeless = answering_with(setup("never"), Value::Null);
+    host.run_server(&hopeless.origin, std::process::id());
+    let outcome = host.run(&ITEM);
+    assert_eq!(outcome.code, 254);
+    assert_eq!(
+        hopeless.log.lock().unwrap().tokens,
+        ["issued-1", "issued-2"]
+    );
+}
+
+#[test]
+fn tokens_are_issued_only_for_the_local_server() {
+    let server = answering(json!({"item": null}));
+    let host = Host::new();
+    let outcome = host.run(&[&ITEM[..], &["--server-url", &server.origin]].concat());
+    assert_eq!(outcome.code, 252);
+    assert!(host.t3_calls().is_empty());
+}
+
+#[test]
+fn a_missing_or_stopped_local_server_exits_with_254() {
+    let host = Host::new();
+    let outcome = host.run(&ITEM);
+    assert_eq!(outcome.code, 254);
+    assert!(outcome.stderr.contains("server-runtime.json"));
+    let mut child = std::process::Command::new(env!("CARGO_BIN_EXE_t3wire"))
+        .arg("--version")
+        .stdout(std::process::Stdio::null())
+        .spawn()
+        .unwrap();
+    child.wait().unwrap();
+    host.run_server("http://127.0.0.1:1", child.id());
+    let outcome = host.run(&ITEM);
+    assert_eq!(outcome.code, 254);
+    assert!(outcome.stderr.contains("not running"), "{}", outcome.stderr);
+}
+
+#[test]
+fn an_unusable_token_cache_exits_with_255() {
+    let server = answering(Value::Null);
+    let host = Host::new();
+    host.run_server(&server.origin, std::process::id());
+    std::fs::write(host.path("file"), "").unwrap();
+    let mut command = host.command(&ITEM);
+    let outcome = common::finish(
+        command
+            .env("XDG_STATE_HOME", host.path("file"))
+            .spawn()
+            .unwrap(),
+    );
+    assert_eq!(outcome.code, 255, "{}", outcome.stderr);
+}
+
+#[test]
+fn single_reads_return_the_result_in_an_envelope() {
+    let host = Host::new();
+    let server = answering(json!({"item": {"id": "i", "output": "a\tb"}}));
+    let outcome = host.run_on(&server, &ITEM);
+    assert_eq!(outcome.code, 0, "{}", outcome.stderr);
+    assert_eq!(
+        outcome.json(),
+        json!({"ThreadId": "t", "ItemId": "i", "Result": {"item": {"id": "i", "output": "a\tb"}}})
+    );
+    assert_eq!(server.requests()[0]["tag"], "orchestration.getTurnItem");
+    let text = host.run_on(&server, &[&ITEM[..], &["--output", "text"]].concat());
+    assert_eq!(
+        text.stdout,
+        "ThreadId\tt\nItemId\ti\nResult.item.id\ti\nResult.item.output\ta\\tb\n"
+    );
+    let table = host.run_on(&server, &[&["--output", "table"], &ITEM[..]].concat());
+    assert!(table.stdout.starts_with("Key "), "{}", table.stdout);
+
+    let family = answering(json!({"threads": []}));
+    let args = ["shell", "get-thread-family", "--thread-id", "t"];
+    assert_eq!(host.run_on(&family, &args).code, 0);
+    let request = &family.requests()[0];
+    assert_eq!(request["tag"], "orchestration.getThreadFamily");
+    assert_eq!(request["payload"], json!({"threadId": "t"}));
+}
+
+#[test]
+fn older_settled_pages_continue_with_the_printed_cursor() {
+    let host = Host::new();
+    let page =
+        json!({"threads": [{"id": "b", "settledAt": "2026-01-01T00:00:00.000Z"}], "counts": []});
+    let server = answering(page);
+    let args = ["shell", "get-older-settled-threads", "--limit", "1"];
+    let first = host.run_on(&server, &args).json();
+    let cursor = first["NextCursor"].as_str().unwrap();
+    let outcome = host.run_on(&server, &[&args[..], &["--cursor", cursor]].concat());
+    assert_eq!(outcome.code, 0, "{}", outcome.stderr);
+    let requests = server.requests();
+    assert_eq!(requests[0]["payload"]["limit"], 1);
+    assert_eq!(
+        requests[1]["payload"]["before"],
+        json!({"settledAt": "2026-01-01T00:00:00.000Z", "threadId": "b"})
+    );
+}
+
+#[test]
+fn responses_reach_the_server_with_its_own_names() {
+    let host = Host::new();
+    let server = answering(json!({"sequence": 3}));
+    let respond = |rest: &[&str]| {
+        let args = [
+            "request",
+            "respond-request",
+            "--thread-id",
+            "t",
+            "--request-id",
+            "r",
+        ];
+        host.run_on(&server, &[&args[..], rest].concat())
+    };
+    std::fs::write(host.path("why"), "too broad\n").unwrap();
+    let feedback = format!("file://{}", host.path("why").display());
+    for rest in [
+        &["--decision", "accept"][..],
+        &["--decision", "accept-for-session"],
+        &["--decision", "acceptForSession"],
+        &["--decision", "accept-always"],
+        &["--decision", "cancel"],
+        &["--decision", "decline", "--feedback", &feedback],
+        &["--answers", "q1=Yes\\, please,Q2=b"],
+        &["--answers", r#"{"q1": ["a", "b"]}"#],
+    ] {
+        let outcome = respond(rest);
+        assert_eq!(outcome.code, 0, "{rest:?}: {}", outcome.stderr);
+        let json = outcome.json();
+        assert_eq!(json["CommandType"], "runtime-request.respond");
+        assert_eq!(json["Result"], json!({"sequence": 3}));
+    }
+    let payloads: Vec<Value> = server
+        .requests()
+        .into_iter()
+        .map(|mut request| {
+            assert_eq!(request["tag"], "orchestration.dispatchCommand");
+            let payload = request["payload"].as_object_mut().unwrap();
+            assert_eq!(
+                payload.shift_remove("type").unwrap(),
+                "runtime-request.respond"
+            );
+            assert_eq!(payload.shift_remove("threadId").unwrap(), "t");
+            assert_eq!(payload.shift_remove("requestId").unwrap(), "r");
+            let id = payload.shift_remove("commandId").unwrap();
+            assert_eq!(id.as_str().unwrap().len(), 36);
+            request["payload"].take()
+        })
+        .collect();
+    assert_eq!(
+        payloads,
+        [
+            json!({"decision": "accept"}),
+            json!({"decision": "acceptForSession"}),
+            json!({"decision": "acceptForSession"}),
+            json!({"decision": "acceptAlways"}),
+            json!({"decision": "cancel"}),
+            json!({"decision": "decline", "feedback": "too broad\n"}),
+            json!({"answers": {"q1": "Yes, please", "Q2": "b"}}),
+            json!({"answers": {"q1": ["a", "b"]}}),
+        ]
+    );
+    for rest in [
+        &[][..],
+        &["--decision", "accept", "--feedback", "why"],
+        &["--answers", "q=a", "--feedback", "why"],
+        &["--decision", "accept", "--answers", "q=a"],
+        &["--answers", "q=a,q=b"],
+        &["--answers", "q=a=b"],
+        &["--answers", "[1]"],
+    ] {
+        assert_eq!(respond(rest).code, 252, "{rest:?}");
+    }
+    assert_eq!(server.requests().len(), 8);
+}
+
+#[test]
+fn commands_are_sent_as_given() {
+    let host = Host::new();
+    let server = answering(json!({"sequence": 3}));
+    let dispatch = |rest: &[&str]| host.run_on(&server, &[&DISPATCH[..], rest].concat());
+    let outcome = dispatch(&[
+        "--payload",
+        r#"{"threadId": "t", "Nested": {"snake_case": null}}"#,
+        "--command-id",
+        "c",
+    ]);
+    assert_eq!(outcome.code, 0, "{}", outcome.stderr);
+    assert_eq!(
+        outcome.json(),
+        json!({"CommandType": "thread.archive", "CommandId": "c", "Result": {"sequence": 3}})
+    );
+    assert_eq!(
+        server.requests()[0]["payload"],
+        json!({"type": "thread.archive", "commandId": "c", "threadId": "t", "Nested": {"snake_case": null}})
+    );
+    let own_id = dispatch(&["--payload", "threadId=t,commandId=mine"]);
+    assert_eq!(own_id.json()["CommandId"], "mine");
+    for rest in [
+        &["--payload", ""][..],
+        &["--payload", "threadId"],
+        &["--payload", "{"],
+        &["--payload", "type=thread.delete"],
+        &["--payload", "commandId=a", "--command-id", "b"],
+        &["--payload", "file:///does/not/exist"],
+    ] {
+        assert_eq!(dispatch(rest).code, 252, "{rest:?}");
+    }
+    let forbidden = [
+        "orchestration",
+        "dispatch-command",
+        "--command-type",
+        "thread.delete",
+        "--payload",
+        "threadId=t",
+    ];
+    assert_eq!(host.run_on(&server, &forbidden).code, 252);
+    assert_eq!(server.requests().len(), 2);
+}
+
+#[test]
+fn a_long_shorthand_value_does_not_exhaust_the_stack() {
+    let host = Host::new();
+    let server = answering(Value::Null);
+    let text = "a\\,".repeat(500_000);
+    std::fs::write(host.path("payload"), format!("text={text}\n")).unwrap();
+    let payload = format!("file://{}", host.path("payload").display());
+    let outcome = host.run_on(&server, &[&DISPATCH[..], &["--payload", &payload]].concat());
+    assert_eq!(outcome.code, 0, "{}", outcome.stderr);
+    assert_eq!(
+        server.requests()[0]["payload"]["text"],
+        "a,".repeat(500_000)
+    );
+}
+
+#[test]
+fn standard_input_feeds_one_parameter() {
+    let host = Host::new();
+    let server = answering(Value::Null);
+    let stdin = "file:///dev/stdin";
+    let connection = ["--server-url", &server.origin];
+    let token = [&ITEM[..], &connection, &["--token", stdin]].concat();
+    let outcome = host.run_with_stdin(&token, &format!("{TOKEN}\n"));
+    assert_eq!(outcome.code, 0, "{}", outcome.stderr);
+    let file = format!("file://{}", host.path("token").display());
+    let payload = [
+        &DISPATCH[..],
+        &connection,
+        &["--token", &file, "--payload", stdin],
+    ]
+    .concat();
+    let outcome = host.run_with_stdin(&payload, "threadId=t\n");
+    assert_eq!(outcome.code, 0, "{}", outcome.stderr);
+    assert_eq!(server.requests()[1]["payload"]["threadId"], "t");
+    let both = [
+        &DISPATCH[..],
+        &connection,
+        &["--token", stdin, "--payload", stdin],
+    ]
+    .concat();
+    assert_eq!(host.run_with_stdin(&both, TOKEN).code, 252);
+}
+
+#[test]
+fn a_failed_command_reports_the_server_error() {
+    let server = Server::start(|mut peer: Peer| async move {
+        peer.expect("Request").await;
+        peer.fail(json!({"_tag": "Fail", "error": {"_tag": "OrchestratorDispatchError", "message": "already resolved"}}))
+            .await;
+        peer.drain().await;
+    });
+    let host = Host::new();
+    let args = [&DISPATCH[..], &["--payload", "threadId=t"]].concat();
+    let outcome = host.run_on(&server, &args);
+    assert_eq!(outcome.code, 254);
+    assert_eq!(outcome.json()["Tag"], "OrchestratorDispatchError");
+    assert!(outcome.stderr.contains("already resolved"));
+    let text = host.run_on(&server, &[&args[..], &["--output", "text"]].concat());
+    assert_eq!((text.code, text.stdout.as_str()), (254, ""));
+}
+
+#[test]
+fn a_command_is_not_repeated_after_a_lost_connection() {
+    let server = Server::start(|mut peer: Peer| async move {
+        peer.expect("Request").await;
+    });
+    let args = [&DISPATCH[..], &["--payload", "threadId=t"]].concat();
+    let outcome = Host::new().run_on(&server, &args);
+    assert_eq!(outcome.code, 254, "{}", outcome.stderr);
+    assert_eq!(server.requests().len(), 1);
+}
+
+#[test]
+fn debug_output_goes_to_standard_error_without_the_token() {
+    let server = answering(Value::Null);
+    let host = Host::new();
+    let outcome = host.run_on(&server, &[&["--debug"], &ITEM[..]].concat());
+    assert!(outcome.stderr.contains("[debug]"), "{}", outcome.stderr);
+    assert!(!outcome.stderr.contains(TOKEN));
+    let quiet = host.run_on(&server, &[&["--debug", "--no-debug"], &ITEM[..]].concat());
+    assert_eq!(quiet.stderr, "");
+}
