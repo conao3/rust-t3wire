@@ -16,8 +16,8 @@
         {
           "name": "t3wire::resume::model",
           "source": "src/resume.rs",
-          "hash": "56ff624ae3d4523d70cafc42e8f4ad19c6e97c394cb6427eec9d79016ce7e683",
-          "files": [".leanfran/rust/cache/56ff624ae3d4523d70cafc42e8f4ad19c6e97c394cb6427eec9d79016ce7e683.rs"]
+          "hash": "e00d966d42b5efd87cc695215b157ba84d28cbe247042078d175380742e9372d",
+          "files": [".leanfran/rust/cache/e00d966d42b5efd87cc695215b157ba84d28cbe247042078d175380742e9372d.rs"]
         },
         {
           "name": "t3wire::shorthand::model",

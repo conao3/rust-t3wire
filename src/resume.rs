@@ -11,7 +11,7 @@ leanfran::lean! {
       | normalSnapshot (sequence : UInt64)
       | enrichmentSnapshot (sequence : UInt64)
       | event (sequence : UInt64)
-      | synchronized
+      | synchronized (through : Option UInt64)
       deriving DecidableEq, Repr
 
     inductive Action where
@@ -32,7 +32,10 @@ leanfran::lean! {
       | .event sequence =>
         if isNew cursor.current sequence then ({ cursor with current := some sequence }, .emit)
         else (cursor, .skip)
-      | .synchronized => (cursor, .synchronized)
+      | .synchronized none => (cursor, .synchronized)
+      | .synchronized (some through) =>
+        if isNew cursor.current through then ({ cursor with current := some through }, .synchronized)
+        else (cursor, .synchronized)
 
     def flush (cursor : Cursor) : Cursor := { cursor with flushed := cursor.current }
 
@@ -73,7 +76,39 @@ leanfran::lean! {
         receive cursor (.enrichmentSnapshot sequence) = (cursor, .enrichment) := rfl
 
     theorem synchronized_keeps_cursor (cursor : Cursor) :
-        receive cursor .synchronized = (cursor, .synchronized) := rfl
+        receive cursor (.synchronized none) = (cursor, .synchronized) := rfl
+
+    theorem synchronized_takes_maximum (cursor : Cursor) (through : UInt64) :
+        receive cursor (.synchronized (some through))
+          = (⟨some (cursor.current.elim through (max through)), cursor.flushed⟩, .synchronized) := by
+      obtain ⟨current, flushed⟩ := cursor
+      cases current with
+      | none => rfl
+      | some last =>
+        by_cases h : last < through
+        . simp [receive, isNew, h, UInt64.max_def, UInt64.not_le.2 h]
+        . simp [receive, isNew, h, UInt64.max_def, UInt64.not_lt.1 h]
+
+    theorem synchronized_never_lowers (last through : UInt64) (flushed : Option UInt64) :
+        (receive ⟨some last, flushed⟩ (.synchronized (some through))).1.current.any
+          (fun reached => decide (last ≤ reached) && decide (through ≤ reached)) = true := by
+      by_cases h : last < through
+      . simp [receive, isNew, h, UInt64.le_of_lt h]
+      . simp [receive, isNew, h, UInt64.not_lt.1 h]
+
+    theorem event_after_synchronized (cursor : Cursor) (through sequence : UInt64)
+        (h : sequence ≤ through) :
+        (receive (receive cursor (.synchronized (some through))).1 (.event sequence)).2 = .skip := by
+      have hn : isNew (receive cursor (.synchronized (some through))).1.current sequence = false := by
+        obtain ⟨current, flushed⟩ := cursor
+        cases current with
+        | none => simpa [receive, isNew] using h
+        | some last =>
+          by_cases hl : last < through
+          . simpa [receive, isNew, hl] using h
+          . simpa [receive, isNew, hl] using UInt64.le_trans h (UInt64.not_lt.1 hl)
+      generalize (receive cursor (.synchronized (some through))).1 = next at hn
+      simp [receive, hn]
 
     theorem duplicate_skipped (cursor : Cursor) (sequence : UInt64) :
         receive (receive cursor (.event sequence)).1 (.event sequence)
@@ -90,8 +125,18 @@ leanfran::lean! {
 
     theorem receive_keeps_flushed (cursor : Cursor) (frame : Frame) :
         resumeAfter (receive cursor frame).1 = resumeAfter cursor := by
-      cases frame <;> simp only [receive, resumeAfter]
-      split <;> rfl
+      cases frame with
+      | normalSnapshot _ => rfl
+      | enrichmentSnapshot _ => rfl
+      | event _ =>
+        simp only [receive, resumeAfter]
+        split <;> rfl
+      | synchronized through =>
+        cases through with
+        | none => rfl
+        | some _ =>
+          simp only [receive, resumeAfter]
+          split <;> rfl
 
     theorem unflushed_never_resumed (cursor : Cursor) (frames : List Frame) :
         reconnect (receiveAll cursor frames) = reconnect cursor := by
@@ -122,7 +167,18 @@ leanfran::lean! {
         cases frame with
         | normalSnapshot n => simpa [Frame.isNormalSnapshot] using ih cursor last hc
         | enrichmentSnapshot n => simpa [Frame.isNormalSnapshot, emitted, receive] using ih cursor last hc
-        | synchronized => simpa [Frame.isNormalSnapshot, emitted, receive] using ih cursor last hc
+        | synchronized through =>
+          cases through with
+          | none => simpa [Frame.isNormalSnapshot, emitted, receive] using ih cursor last hc
+          | some t =>
+            intro s hs
+            by_cases h : last < t
+            . simp only [Frame.isNormalSnapshot, List.filter_cons, Bool.not_false, ite_true, emitted, receive,
+                isNew, hc, h, decide_true] at hs
+              exact UInt64.lt_trans h (ih ⟨some t, cursor.flushed⟩ t rfl s hs)
+            . simp only [Frame.isNormalSnapshot, List.filter_cons, Bool.not_false, ite_true, emitted, receive,
+                isNew, hc, h, decide_false, Bool.false_eq_true, ite_false] at hs
+              exact ih cursor last hc s hs
         | event n =>
           have hf : (Frame.event n :: rest).filter (fun f => !f.isNormalSnapshot)
               = .event n :: rest.filter fun f => !f.isNormalSnapshot := rfl
@@ -144,7 +200,7 @@ leanfran::lean! {
         cases frame with
         | normalSnapshot n => simpa [Frame.isNormalSnapshot] using ih cursor
         | enrichmentSnapshot n => simpa [Frame.isNormalSnapshot, emitted, receive] using ih cursor
-        | synchronized => simpa [Frame.isNormalSnapshot, emitted, receive] using ih cursor
+        | synchronized through => exact ih (receive cursor (.synchronized through)).1
         | event n =>
           by_cases h : isNew cursor.current n = true
           . simp only [Frame.isNormalSnapshot, List.filter_cons, Bool.not_false, ite_true, emitted, receive, h]

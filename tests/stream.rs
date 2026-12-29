@@ -199,6 +199,41 @@ fn a_snapshot_behind_the_cursor_rewinds_it_for_events_and_reconnects() {
 }
 
 #[test]
+fn a_caught_up_shell_resumes_after_the_sequence_of_the_marker() {
+    let server = Server::start(|mut peer: Peer| async move {
+        peer.expect("Request").await;
+        if peer.index == 0 {
+            peer.chunk(json!([{"kind": "synchronized", "throughSequence": 40}]))
+                .await;
+            peer.expect("Ack").await;
+            return;
+        }
+        peer.chunk(json!([{"kind": "thread.updated", "sequence": 41, "thread": {"id": "t"}}]))
+            .await;
+        peer.drain().await;
+    });
+    let args = with(&SHELL, &["--after-sequence", "7", "--max-events", "1"]);
+    let outcome = Host::new().run_on(&server, &args);
+    assert_eq!(outcome.code, 0, "{}", outcome.stderr);
+    let lines = outcome.lines();
+    assert_eq!(
+        types(&lines),
+        ["connected", "synchronized", "connected", "changed"]
+    );
+    assert_eq!(
+        lines[1],
+        json!({"Type": "synchronized", "Sequence": 40, "ThroughSequence": 40})
+    );
+    assert_eq!(lines[2]["AfterSequence"], 40);
+    let resumed: Vec<_> = server
+        .requests()
+        .iter()
+        .map(|request| request["payload"]["afterSequence"].clone())
+        .collect();
+    assert_eq!(resumed, [7, 40]);
+}
+
+#[test]
 fn acknowledgements_wait_until_the_reader_takes_the_lines() {
     let server = Server::start(|mut peer: Peer| async move {
         peer.expect("Request").await;

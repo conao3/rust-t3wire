@@ -148,10 +148,15 @@ impl Source {
                 cursor
             }
             "synchronized" => {
-                let (cursor, _) = model::receive(cursor, model::Frame::Synchronized);
+                let through = item.get("throughSequence").and_then(Value::as_u64);
+                let (cursor, _) = model::receive(cursor, model::Frame::Synchronized { through });
                 item.shift_remove("kind");
                 let mut line = self.envelope("synchronized");
                 line.insert("Sequence".into(), json!(cursor.current));
+                if let Some(through) = through {
+                    item.shift_remove("throughSequence");
+                    line.insert("ThroughSequence".into(), through.into());
+                }
                 extra(&mut line, item);
                 batch.line(&Value::Object(line));
                 cursor
@@ -329,8 +334,38 @@ mod tests {
                 json!({"Type": "enrichment", "Sequence": 20, "Item": enrichment}),
                 json!({"Type": "changed", "Kind": "thread.updated", "Sequence": 20,
                     "Item": {"kind": "thread.updated", "sequence": 20, "thread": {"id": "t"}}}),
-                json!({"Type": "synchronized", "Sequence": 20, "Extra": {"throughSequence": 20}}),
+                json!({"Type": "synchronized", "Sequence": 20, "ThroughSequence": 20}),
             ]
+        );
+    }
+
+    #[test]
+    fn a_synchronized_sequence_only_moves_the_cursor_forward() {
+        for (after, through, reached) in [
+            (Some(5), json!(9), Some(9)),
+            (None, json!(9), Some(9)),
+            (Some(12), json!(9), Some(12)),
+        ] {
+            let (cursor, lines) = lines(
+                &shell(),
+                model::start(after),
+                json!([{"kind": "synchronized", "throughSequence": through}]),
+            );
+            assert_eq!((cursor.current, cursor.flushed), (reached, after));
+            assert_eq!(
+                lines,
+                [json!({"Type": "synchronized", "Sequence": reached, "ThroughSequence": through})]
+            );
+        }
+        let (cursor, lines) = lines(
+            &shell(),
+            model::start(Some(5)),
+            json!([{"kind": "synchronized", "throughSequence": "9"}]),
+        );
+        assert_eq!(cursor.current, Some(5));
+        assert_eq!(
+            lines,
+            [json!({"Type": "synchronized", "Sequence": 5, "Extra": {"throughSequence": "9"}})]
         );
     }
 
