@@ -45,6 +45,7 @@ t3wire thread follow-events --thread-id 0b9d
 | --- | --- |
 | `t3wire thread follow-events --thread-id <ID>` | Stream one thread: a snapshot, then every update |
 | `t3wire thread get-turn-item --thread-id <ID> --item-id <ID>` | Read one item in full, such as output marked `outputOmitted` |
+| `t3wire thread launch-thread --payload <PAYLOAD>` | Launch or resume a thread with an explicit operate token |
 | `t3wire shell follow-updates` | Stream project and thread lists |
 | `t3wire shell get-thread-family --thread-id <ID>` | Read a thread with its forks and subagents |
 | `t3wire shell get-older-settled-threads` | Page through settled threads that snapshots leave out |
@@ -52,6 +53,7 @@ t3wire thread follow-events --thread-id 0b9d
 | `t3wire request respond-request --thread-id <ID> --request-id <ID>` | Respond to an approval with `--decision`, or answer questions with `--answers` |
 | `t3wire request dismiss-request --thread-id <ID> --request-id <ID>` | Dismiss a question |
 | `t3wire orchestration dispatch-command --command-type <TYPE> --payload <PAYLOAD>` | Send any other frontend command, such as `thread.archive` |
+| `t3wire server get-config` | Read the server configuration, providers, and models |
 
 There are no positional arguments. Every level has `help` and `--help`.
 
@@ -63,13 +65,14 @@ There are no positional arguments. Every level has `help` and `--help`.
 | `--reconnect`, `--no-reconnect` | Streams | Resume after a lost connection (default), or exit with 254 |
 | `--max-events <N>` | Streams | Exit after `N` `entity`, `event`, `changed`, or `output` lines |
 | `--after-sequence <N>` | `follow-events`, `follow-updates` | Resume after a sequence instead of starting from a snapshot |
+| `--omit-collections <COLLECTION...>` | `follow-events` | Snapshot collections to leave out, such as `turnItems` and `nodes` |
 | `--omit-idle-subagents`, `--no-omit-idle-subagents` | `follow-updates` | Leave idle subagent threads out of snapshots (default), or include them |
 | `--omit-older-settled`, `--no-omit-older-settled` | `follow-updates` | Leave older settled threads out of snapshots (default), or include them |
 | `--cursor <CURSOR>`, `--limit <N>` | `get-older-settled-threads` | Page start and size (0 to 50) |
 | `--decision <DECISION>` | `respond-request` | `accept`, `accept-for-session`, `accept-always`, `decline`, or `cancel` |
 | `--feedback <TEXT>` | `respond-request` | Reason for the agent, only with `--decision decline` |
 | `--answers <ANSWERS>` | `respond-request` | Answers by question ID, instead of `--decision` |
-| `--command-id <ID>` | `dispatch-command` | ID for safe retries of a single command, defaulting to a new UUID |
+| `--command-id <ID>` | `launch-thread`, `dispatch-command` | ID for safe retries of a single launch or command, defaulting to a new UUID |
 
 `--payload`, `--answers`, and `--cursor` take a JSON object or shorthand: `Key=Value,Key2=Value2`. Shorthand values are always strings, and `\,`, `\=`, and `\\` represent the literal characters. Those options, `--feedback`, and `--token` also accept `file://<path>`, and `file:///dev/stdin` reads standard input.
 
@@ -79,11 +82,11 @@ t3wire request respond-request --thread-id 0b9d --request-id <request-id> --deci
 t3wire orchestration dispatch-command --command-type thread.archive --payload threadId=0b9d
 ```
 
-`dispatch-command` checks only the type and leaves the payload to the server. Types that only the server or its tools should send, such as `thread.delete`, are refused.
+`dispatch-command` checks only the type and leaves the payload to the server. Types that only the server or its tools should send, such as `thread.delete`, are refused. `launch-thread` sends its payload to `orchestration.launchThread` with a `commandId`, which `--command-id` or the payload itself can fix for a retry.
 
 ## Output
 
-Only the outer envelope that `t3wire` writes is PascalCase (`Type`, `Sequence`, `ThreadId`, `Collection`, `Value`, `Event`, `Item`, `Result`). Everything inside it is T3 Code's original JSON in camelCase, so values can go back into `--payload` as they are.
+Only the outer envelope that `t3wire` writes is PascalCase (`Type`, `Sequence`, `ThreadId`, `Collection`, `Value`, `Event`, `Item`, `CommandId`, `Code`, `HttpStatus`, `Result`). Everything inside it is T3 Code's original JSON in camelCase, so values can go back into `--payload` as they are.
 
 | `Type` | Meaning |
 | --- | --- |
@@ -95,9 +98,9 @@ Only the outer envelope that `t3wire` writes is PascalCase (`Type`, `Sequence`, 
 | `event` | One thread update, in `Event` |
 | `changed` | One list update, or an unrecognized item kind, in `Item` |
 | `output` | Command output. `Kind` is `replace` or `append`, and `Running: false` ends the stream |
-| `error` | The stream ends for the reason in `Message` |
+| `error` | The stream ends for the reason in `Message`. `Code` is `unauthorized`, `http_error`, `rpc_error`, or `target_error`, and HTTP failures carry `HttpStatus` |
 
-Unrecognized server fields are kept under `Extra`. Collections that are empty in a snapshot print no line.
+With `--output json`, a failed single call writes an `error` line to standard output as well; `text` and `table` leave standard output empty. Unrecognized server fields are kept under `Extra`. Collections that are empty in a snapshot print no line.
 
 `Sequence` is server-wide, so sequence numbers for a single thread have gaps. `t3wire` remembers the last sequence flushed to standard output and resumes there after a lost connection. When the server cannot replay from that point, it sends a snapshot, and you see a new `reset`. Chunks are acknowledged only after their lines are flushed, so a slow reader slows the server down instead of filling memory.
 
@@ -114,9 +117,9 @@ Older settled threads continue where the shell snapshot stops: pass `settledAt=<
 
 The server URL is resolved from `--server-url`, then `T3_SERVER_URL`, then the running server in the data directory (`--base-dir`, `T3CODE_HOME`, or `~/.t3`). The token is resolved from `--token file://...`, then `T3_TOKEN`. Passing a literal token to `--token` is refused because it would appear in the process list. Sending a token to another host over `http` or `ws` prints a warning, because the connection is not encrypted.
 
-For `thread`, `shell`, and `item`, a local server needs no token: `t3wire` issues a read-only session named `t3wire-read-<hash>` with the `t3` command, keeps it for 30 days in `$XDG_STATE_HOME/t3wire/tokens`, and replaces it when the server rejects it. The hash stands for the data directory and the server URL, so replacing one session leaves those of other servers alone.
+Reading commands (`thread follow-events`, `thread get-turn-item`, `shell`, `item`, and `server`) use a cached read token for a local loopback server from the runtime file: `t3wire` issues a read-only session named `t3wire-read-<hash>` with the `t3` command, keeps it for 30 days in `$XDG_STATE_HOME/t3wire/tokens`, and replaces it when the server rejects it. The hash stands for the data directory and the server URL, so replacing one session leaves those of other servers alone.
 
-`request` and `orchestration` always need an explicit token with the `orchestration:operate` scope. `t3wire` never issues one, so calling it from inside a thread is not enough to approve a request.
+Writing commands (`thread launch-thread`, `request`, and `orchestration`) always need an explicit token with the `orchestration:operate` scope and never auto-issue one, so calling them from inside a thread is not enough to approve a request or launch a thread.
 
 To follow a server on another machine, issue the token there and pass it through standard input:
 

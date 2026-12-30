@@ -15,7 +15,7 @@
 - Only the envelope that `src/envelope.rs` and `src/cli.rs` write is PascalCase.
 - The grammar follows the AWS CLI: `<command> <subcommand> --kebab-case`, no positional arguments, `--flag` with `--no-flag`, `file://` values, exit codes 0, 252, 254 and 255.
 - Tokens never appear in arguments, errors or debug output, and neither does the user name of a refused server URL. A token sent to another host over plain `http` or `ws` causes one warning.
-- Only reading commands may use an issued session, and only for a loopback server from the runtime file. `TokenCache::new` takes a `ReadOnly`, which `Access::Write` never gives, and `Client` checks the access again.
+- Only reading commands (`thread follow-events`, `thread get-turn-item`, `shell`, `item`, and `server`) may use an issued session, and only for a loopback server from the runtime file. `TokenCache::new` takes a `ReadOnly`, which `Access::Write` never gives, and `Client` checks the access again.
 - An issued session is labeled `t3wire-read-<hash>`, where the hash is the first 12 digits of its cache key (the canonical data directory and the server URL). A reissue revokes only the sessions with that exact label.
 - On Linux, a `t3` child process gets `PR_SET_PDEATHSIG`, so start it on the main thread.
 - A single call is never repeated after its connection is lost.
@@ -85,7 +85,7 @@ When Rust starts to call another Lean function, add its theorems and its `#assay
 - Unit tests next to the code: line formats, frame parsing, URLs, the cursor of result pages.
 - `tests/stream.rs`, `tests/commands.rs`: the binary against the server in `tests/common/mod.rs`, with an empty environment, a temporary home and a fake `t3`. Tests never reach the T3 Code server of the host.
 - `tests/fixtures.rs`: replays of `tests/fixtures/v0.1.17/`, in which texts are replaced by placeholders.
-- `tests/documents.rs`: the README names every subcommand and option, and documents, sources and tests avoid U+00B7, U+30FB and U+2014. In Lean, write `.` for proof bullets and `fun` instead of a centered dot.
+- `tests/documents.rs`: the README names every subcommand and option, and documents, sources and tests avoid U+00B7, U+30FB, U+2014, U+00B6 and U+00A7. In Lean, write `.` for proof bullets and `fun` instead of a centered dot.
 
 ## Commands
 

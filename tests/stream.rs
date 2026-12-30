@@ -83,6 +83,59 @@ fn a_thread_snapshot_becomes_reset_and_entity_lines() {
 }
 
 #[test]
+fn thread_snapshot_leaves_out_omitted_collections() {
+    let server = Server::start(|mut peer: Peer| async move {
+        peer.expect("Request").await;
+        peer.chunk(json!([
+            {"kind": "snapshot", "snapshotSequence": 7, "projection": {
+                "thread": {"id": "t"},
+                "turnItems": [{"id": "a"}],
+                "nodes": [{"id": "n"}],
+                "runs": [{"id": "r"}]}},
+            {"kind": "synchronized"}]))
+            .await;
+        peer.expect("Ack").await;
+        peer.chunk(json!([event(9)])).await;
+        peer.expect("Ack").await;
+        peer.expect("Interrupt").await;
+    });
+    let args = with(
+        &THREAD,
+        &[
+            "--omit-collections",
+            "turnItems",
+            "nodes",
+            "--max-events",
+            "3",
+        ],
+    );
+    let outcome = Host::new().run_on(&server, &args);
+    assert_eq!(outcome.code, 0, "{}", outcome.stderr);
+    let lines = outcome.lines();
+    assert_eq!(
+        types(&lines),
+        [
+            "connected",
+            "reset",
+            "entity",
+            "entity",
+            "synchronized",
+            "event"
+        ]
+    );
+    let collections: Vec<_> = lines
+        .iter()
+        .filter(|line| line["Type"] == "entity")
+        .map(|line| line["Collection"].as_str().unwrap())
+        .collect();
+    assert_eq!(collections, ["thread", "runs"]);
+    assert_eq!(
+        server.requests()[0]["payload"],
+        json!({"threadId": "t", "requestCompletionMarker": true})
+    );
+}
+
+#[test]
 fn a_second_shell_snapshot_is_an_enrichment() {
     let server = Server::start(|mut peer: Peer| async move {
         peer.expect("Request").await;
@@ -297,6 +350,7 @@ fn fail_and_die_end_the_stream_without_a_reconnect() {
         assert_eq!(outcome.code, 254);
         let lines = outcome.lines();
         assert_eq!(types(&lines), ["connected", "error"]);
+        assert_eq!(lines[1]["Code"], "rpc_error");
         assert_eq!(lines[1]["Message"], message);
         assert_eq!(lines[1]["Cause"], json!([cause]));
         assert!(outcome.stderr.contains(message));
@@ -355,7 +409,9 @@ fn a_lost_connection_ends_the_stream_with_no_reconnect() {
     });
     let outcome = Host::new().run_on(&server, &with(&THREAD, &["--no-reconnect"]));
     assert_eq!(outcome.code, 254);
-    assert_eq!(types(&outcome.lines()), ["connected", "event", "error"]);
+    let lines = outcome.lines();
+    assert_eq!(types(&lines), ["connected", "event", "error"]);
+    assert_eq!(lines[2]["Code"], "target_error");
 }
 
 #[test]
@@ -407,7 +463,15 @@ fn permanent_refusals_are_not_retried() {
         let outcome = host.run_on(&server, &THREAD);
         assert_eq!(outcome.code, 254, "{status}");
         assert!(outcome.stderr.contains(&format!("HTTP {status}")));
-        assert_eq!(types(&outcome.lines()), ["error"]);
+        let lines = outcome.lines();
+        assert_eq!(types(&lines), ["error"]);
+        if status == 401 {
+            assert_eq!(lines[0]["Code"], "unauthorized");
+            assert_eq!(lines[0]["HttpStatus"], 401);
+        } else {
+            assert_eq!(lines[0]["Code"], "http_error");
+            assert_eq!(lines[0]["HttpStatus"], status);
+        }
         assert_eq!(server.log.lock().unwrap().upgrades, 1);
         assert!(host.t3_calls().is_empty());
     }

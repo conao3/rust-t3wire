@@ -36,6 +36,8 @@ const DISPATCH: [&str; 4] = [
     "--command-type",
     "thread.archive",
 ];
+const LAUNCH: [&str; 3] = ["thread", "launch-thread", "--payload"];
+const SERVER: [&str; 2] = ["server", "get-config"];
 
 #[test]
 fn every_level_has_help() {
@@ -43,6 +45,7 @@ fn every_level_has_help() {
     let leaves = [
         ("thread", "follow-events"),
         ("thread", "get-turn-item"),
+        ("thread", "launch-thread"),
         ("shell", "follow-updates"),
         ("shell", "get-thread-family"),
         ("shell", "get-older-settled-threads"),
@@ -50,6 +53,7 @@ fn every_level_has_help() {
         ("request", "respond-request"),
         ("request", "dismiss-request"),
         ("orchestration", "dispatch-command"),
+        ("server", "get-config"),
     ];
     for help in ["help", "--help"] {
         let mut commands = vec![vec![help]];
@@ -183,6 +187,7 @@ fn writing_commands_never_issue_a_token() {
             "accept",
         ],
         &[&DISPATCH[..], &["--payload", "threadId=t"]].concat(),
+        &[&LAUNCH[..], &["prompt=hello"]].concat(),
     ] {
         let outcome = host.run(args);
         assert_eq!(outcome.code, 252, "{args:?}");
@@ -217,9 +222,11 @@ fn a_local_server_gets_a_cached_read_token() {
     );
     let host = Host::new();
     host.run_server(&server.origin, std::process::id());
-    for _ in 0..2 {
-        let outcome = host.run(&ITEM);
-        assert_eq!(outcome.code, 0, "{}", outcome.stderr);
+    for args in [&ITEM[..], &SERVER[..]] {
+        for _ in 0..2 {
+            let outcome = host.run(args);
+            assert_eq!(outcome.code, 0, "{args:?}: {}", outcome.stderr);
+        }
     }
     let directory = host.path(".local/state/t3wire/tokens");
     let mode = |path: &std::path::Path| path.metadata().unwrap().permissions().mode() & 0o777;
@@ -463,6 +470,17 @@ fn single_reads_return_the_result_in_an_envelope() {
     let request = &family.requests()[0];
     assert_eq!(request["tag"], "orchestration.getThreadFamily");
     assert_eq!(request["payload"], json!({"threadId": "t"}));
+
+    let config = answering(json!({"providers": [{"id": "p", "models": []}], "models": []}));
+    let outcome = host.run_on(&config, &SERVER);
+    assert_eq!(outcome.code, 0, "{}", outcome.stderr);
+    assert_eq!(
+        outcome.json(),
+        json!({"Result": {"providers": [{"id": "p", "models": []}], "models": []}})
+    );
+    let request = &config.requests()[0];
+    assert_eq!(request["tag"], "server.getConfig");
+    assert_eq!(request["payload"], json!({}));
 }
 
 #[test]
@@ -606,6 +624,98 @@ fn commands_are_sent_as_given() {
 }
 
 #[test]
+fn launch_thread_completes_the_payload_with_a_command_id() {
+    let host = Host::new();
+    let server = answering(json!({"threadId": "t"}));
+    let launch = |rest: &[&str]| host.run_on(&server, &[&LAUNCH[..], rest].concat());
+    let outcome = launch(&["prompt=hi", "--command-id", "c"]);
+    assert_eq!(outcome.code, 0, "{}", outcome.stderr);
+    assert_eq!(
+        outcome.json(),
+        json!({"CommandId": "c", "Result": {"threadId": "t"}})
+    );
+    let request = &server.requests()[0];
+    assert_eq!(request["tag"], "orchestration.launchThread");
+    assert_eq!(
+        request["payload"],
+        json!({"prompt": "hi", "commandId": "c"})
+    );
+
+    let auto = launch(&[r#"{"prompt": "hi", "Nested": {"snake_case": null}}"#]);
+    assert_eq!(auto.code, 0, "{}", auto.stderr);
+    let json = auto.json();
+    let id = json["CommandId"].as_str().unwrap();
+    assert_eq!(id.len(), 36);
+    assert_eq!(
+        server.requests()[1]["payload"],
+        json!({"prompt": "hi", "Nested": {"snake_case": null}, "commandId": id})
+    );
+
+    let own = launch(&["prompt=hi,commandId=mine"]);
+    assert_eq!(own.code, 0, "{}", own.stderr);
+    assert_eq!(own.json()["CommandId"], "mine");
+    assert_eq!(
+        server.requests()[2]["payload"],
+        json!({"prompt": "hi", "commandId": "mine"})
+    );
+
+    let token = format!("file://{}", host.path("token").display());
+    let args = [
+        &LAUNCH[..],
+        &[
+            "file:///dev/stdin",
+            "--server-url",
+            &server.origin,
+            "--token",
+            &token,
+        ][..],
+    ]
+    .concat();
+    let stdin = host.run_with_stdin(&args, "prompt=from-stdin\n");
+    assert_eq!(stdin.code, 0, "{}", stdin.stderr);
+    assert_eq!(server.requests()[3]["payload"]["prompt"], "from-stdin");
+    assert_eq!(
+        server.requests()[3]["payload"]["commandId"]
+            .as_str()
+            .unwrap()
+            .len(),
+        36
+    );
+
+    for rest in [
+        &["commandId=a", "--command-id", "b"][..],
+        &[""],
+        &["prompt"],
+        &["{"],
+        &["file:///does/not/exist"],
+    ] {
+        assert_eq!(launch(rest).code, 252, "{rest:?}");
+    }
+    assert_eq!(server.requests().len(), 4);
+}
+
+#[test]
+fn a_single_call_reports_an_http_error_as_json() {
+    let host = Host::new();
+    let refused = answering_with(
+        Setup {
+            tokens: vec![],
+            ..Setup::default()
+        },
+        Value::Null,
+    );
+    let outcome = host.run_on(&refused, &ITEM);
+    assert_eq!(outcome.code, 254);
+    let line = outcome.json();
+    assert_eq!(line["Type"], "error");
+    assert_eq!(line["Code"], "unauthorized");
+    assert_eq!(line["HttpStatus"], 401);
+    assert!(outcome.stderr.contains("HTTP 401"), "{}", outcome.stderr);
+    let text = host.run_on(&refused, &[&ITEM[..], &["--output", "text"]].concat());
+    assert_eq!((text.code, text.stdout.as_str()), (254, ""));
+}
+
+#[test]
 fn a_long_shorthand_value_does_not_exhaust_the_stack() {
     let host = Host::new();
     let server = answering(Value::Null);
@@ -661,6 +771,7 @@ fn a_failed_command_reports_the_server_error() {
     let outcome = host.run_on(&server, &args);
     assert_eq!(outcome.code, 254);
     assert_eq!(outcome.json()["Tag"], "OrchestratorDispatchError");
+    assert_eq!(outcome.json()["Code"], "rpc_error");
     assert!(outcome.stderr.contains("already resolved"));
     let text = host.run_on(&server, &[&args[..], &["--output", "text"]].concat());
     assert_eq!((text.code, text.stdout.as_str()), (254, ""));

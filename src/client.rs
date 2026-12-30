@@ -135,10 +135,10 @@ impl Client {
                 }
                 Err(Refusal::Unauthorized) => {
                     if classify_http(401, cache.is_some(), self.reissued) != Recovery::Reissue {
-                        return Err(Failure::permanent(Error::target(format!(
-                            "{} rejected the token (HTTP 401)",
-                            endpoint.display()
-                        ))));
+                        return Err(Failure::permanent(Error::http(
+                            401,
+                            format!("{} rejected the token (HTTP 401)", endpoint.display()),
+                        )));
                     }
                     self.debug("the server rejected the cached token; issuing another");
                     self.reissued = true;

@@ -25,7 +25,7 @@ fn documents_and_sources_avoid_the_forbidden_symbols() {
     for name in ["README.md", "AGENTS.md", "Cargo.toml", "src", "tests"] {
         for (path, text) in texts(&root.join(name)) {
             files += 1;
-            for symbol in ['\u{b7}', '\u{30fb}', '\u{2014}'] {
+            for symbol in ['\u{b7}', '\u{30fb}', '\u{2014}', '\u{b6}', '\u{a7}'] {
                 assert!(!text.contains(symbol), "{} has {symbol:?}", path.display());
             }
         }
@@ -61,5 +61,5 @@ fn the_readme_names_every_subcommand_and_option() {
             }
         }
     }
-    assert_eq!(leaves, 9);
+    assert_eq!(leaves, 11);
 }

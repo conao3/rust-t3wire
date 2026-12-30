@@ -264,7 +264,7 @@ fn subscription(
             }
             ("orchestration.subscribeShell", payload)
         }
-        Source::Thread { thread_id } => (
+        Source::Thread { thread_id, .. } => (
             "orchestration.subscribeThread",
             json!({"threadId": thread_id, "requestCompletionMarker": true}),
         ),

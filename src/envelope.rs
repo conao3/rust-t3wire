@@ -50,6 +50,7 @@ pub enum Source {
     },
     Thread {
         thread_id: String,
+        omit_collections: Vec<String>,
     },
     Output {
         thread_id: String,
@@ -64,7 +65,7 @@ impl Source {
         line.insert("Type".into(), kind.into());
         match self {
             Self::Shell { .. } => {}
-            Self::Thread { thread_id } => {
+            Self::Thread { thread_id, .. } => {
                 line.insert("ThreadId".into(), thread_id.as_str().into());
             }
             Self::Output { thread_id, item_id } => {
@@ -201,8 +202,14 @@ impl Source {
         let Value::Object(content) = content else {
             return;
         };
+        let omitted = |collection: &str| match self {
+            Self::Thread {
+                omit_collections, ..
+            } => omit_collections.iter().any(|name| name == collection),
+            _ => false,
+        };
         for (collection, value) in content {
-            if collection == "snapshotSequence" {
+            if collection == "snapshotSequence" || omitted(&collection) {
                 continue;
             }
             let mut entity = |value: Value| {
@@ -275,6 +282,7 @@ mod tests {
     fn thread() -> Source {
         Source::Thread {
             thread_id: "t".into(),
+            omit_collections: Vec::new(),
         }
     }
 
@@ -310,6 +318,34 @@ mod tests {
                 json!({"Type": "entity", "ThreadId": "t", "Collection": "updatedAt", "Sequence": 10, "Value": "now"}),
                 json!({"Type": "synchronized", "ThreadId": "t", "Sequence": 10}),
                 json!({"Type": "event", "ThreadId": "t", "Sequence": 12, "Event": {"type": "new", "payload": {"camelCase": 1}}}),
+            ]
+        );
+    }
+
+    #[test]
+    fn thread_snapshot_leaves_out_omitted_collections() {
+        let source = Source::Thread {
+            thread_id: "t".into(),
+            omit_collections: vec!["turnItems".into(), "nodes".into()],
+        };
+        let (cursor, lines) = lines(
+            &source,
+            model::start(None),
+            json!([
+                {"kind": "snapshot", "snapshotSequence": 10, "projection": {
+                    "thread": {"id": "t"}, "turnItems": [{"id": "a"}], "nodes": [{"id": "n"}],
+                    "plans": [{"id": "p"}]}},
+                {"kind": "synchronized"}
+            ]),
+        );
+        assert_eq!(cursor.current, Some(10));
+        assert_eq!(
+            lines,
+            [
+                json!({"Type": "reset", "ThreadId": "t", "Sequence": 10}),
+                json!({"Type": "entity", "ThreadId": "t", "Collection": "thread", "Sequence": 10, "Value": {"id": "t"}}),
+                json!({"Type": "entity", "ThreadId": "t", "Collection": "plans", "Sequence": 10, "Value": {"id": "p"}}),
+                json!({"Type": "synchronized", "ThreadId": "t", "Sequence": 10}),
             ]
         );
     }

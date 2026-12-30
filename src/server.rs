@@ -236,7 +236,7 @@ pub async fn describe(
 /// Classifies a status for which reissuing a token is not an option.
 pub fn http_failure(status: u16, message: &str) -> Failure {
     Failure {
-        error: Error::target(format!("{message} (HTTP {status})")),
+        error: Error::http(status, format!("{message} (HTTP {status})")),
         recovery: crate::policy::model::classify_http(status, false, false),
     }
 }

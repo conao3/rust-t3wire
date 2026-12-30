@@ -44,7 +44,7 @@ struct Cli {
 #[derive(Debug, Subcommand)]
 #[command(disable_help_subcommand = true)]
 enum Command {
-    /// Follow and read one thread
+    /// Follow, read, and launch threads
     #[command(
         subcommand_required = true,
         arg_required_else_help = true,
@@ -63,6 +63,16 @@ enum Command {
     Shell {
         #[command(subcommand)]
         command: ShellCommand,
+    },
+    /// Read server configuration and provider catalogs
+    #[command(
+        subcommand_required = true,
+        arg_required_else_help = true,
+        disable_help_subcommand = true
+    )]
+    Server {
+        #[command(subcommand)]
+        command: ServerCommand,
     },
     /// Follow one turn item
     #[command(
@@ -105,6 +115,9 @@ enum ThreadCommand {
         /// Resume after this sequence instead of starting from a snapshot
         #[arg(long, value_name = "N")]
         after_sequence: Option<u64>,
+        /// Snapshot collections to leave out, such as turnItems nodes
+        #[arg(long, num_args = 1.., value_name = "COLLECTION", value_parser = ID())]
+        omit_collections: Vec<String>,
         #[command(flatten)]
         stream: StreamArgs,
         #[command(flatten)]
@@ -117,6 +130,26 @@ enum ThreadCommand {
         /// Turn item id
         #[arg(long, value_name = "ID", value_parser = ID())]
         item_id: String,
+        #[command(flatten)]
+        connection: ConnectionArgs,
+    },
+    /// Launch or resume a thread (needs an operate token)
+    LaunchThread {
+        /// Command fields with the server's own names; shorthand values are strings
+        #[arg(long, value_name = "JSON|Key=Value,...|file://PATH")]
+        payload: String,
+        /// Command ID for safe retries of a single launch (default: a new UUID)
+        #[arg(long, value_name = "ID", value_parser = ID())]
+        command_id: Option<String>,
+        #[command(flatten)]
+        connection: ConnectionArgs,
+    },
+}
+
+#[derive(Debug, Subcommand)]
+enum ServerCommand {
+    /// Read the server configuration, providers, and models
+    GetConfig {
         #[command(flatten)]
         connection: ConnectionArgs,
     },
@@ -372,7 +405,9 @@ fn execute(cli: Cli) -> Result<()> {
             let result = runtime
                 .block_on(client.call(method, payload))
                 .inspect_err(|error| {
-                    if cli.output == Format::Json && matches!(error, Error::Rpc(_)) {
+                    if cli.output == Format::Json
+                        && !matches!(error, Error::Usage(_) | Error::Internal(_))
+                    {
                         let _ = print(&format!("{}\n", error.line()));
                     }
                 })?;
@@ -423,11 +458,19 @@ fn plan(command: Command) -> Result<(Action, ConnectionArgs)> {
                 ThreadCommand::FollowEvents {
                     thread: ThreadArgs { thread_id },
                     after_sequence,
+                    omit_collections,
                     stream,
                     connection,
                 },
         } => (
-            follow(Source::Thread { thread_id }, after_sequence, stream),
+            follow(
+                Source::Thread {
+                    thread_id,
+                    omit_collections,
+                },
+                after_sequence,
+                stream,
+            ),
             connection,
         ),
         Command::Thread {
@@ -445,6 +488,32 @@ fn plan(command: Command) -> Result<(Action, ConnectionArgs)> {
             ),
             connection,
         ),
+        Command::Thread {
+            command:
+                ThreadCommand::LaunchThread {
+                    payload,
+                    command_id: explicit_id,
+                    connection,
+                },
+        } => {
+            input::check_stdin(&[Some(&payload), connection.token.as_deref()])?;
+            let mut payload = input::object("--payload", &payload)?;
+            let command_id = resolve_command_id(&payload, explicit_id)?;
+            payload.insert("commandId".into(), command_id.clone());
+            (
+                Action::Call {
+                    access: Access::Write,
+                    method: "orchestration.launchThread",
+                    payload: Value::Object(payload),
+                    envelope: into_map(json!({"CommandId": command_id})),
+                    page: None,
+                },
+                connection,
+            )
+        }
+        Command::Server {
+            command: ServerCommand::GetConfig { connection },
+        } => (read("server.getConfig", json!({}), json!({})), connection),
         Command::Shell {
             command:
                 ShellCommand::FollowUpdates {
@@ -607,6 +676,18 @@ fn into_map(value: Value) -> Map<String, Value> {
     }
 }
 
+/// Chooses the command id. Values the payload already has must agree.
+fn resolve_command_id(payload: &Map<String, Value>, command_id: Option<String>) -> Result<Value> {
+    match (command_id, payload.get("commandId")) {
+        (Some(id), Some(value)) if value != &id => Err(Error::usage(
+            "--payload has another commandId than --command-id",
+        )),
+        (None, Some(value)) => Ok(value.clone()),
+        (Some(id), _) => Ok(id.into()),
+        (None, None) => Ok(uuid::Uuid::new_v4().to_string().into()),
+    }
+}
+
 /// Completes a command with its type and id. Values the payload already has must agree.
 fn dispatch(
     command_type: &str,
@@ -621,16 +702,7 @@ fn dispatch(
             "--payload has another type than --command-type",
         ));
     }
-    let command_id = match (command_id, payload.get("commandId")) {
-        (Some(id), Some(value)) if value != &id => {
-            return Err(Error::usage(
-                "--payload has another commandId than --command-id",
-            ));
-        }
-        (None, Some(value)) => value.clone(),
-        (Some(id), _) => id.into(),
-        (None, None) => uuid::Uuid::new_v4().to_string().into(),
-    };
+    let command_id = resolve_command_id(&payload, command_id)?;
     let mut command = Map::new();
     command.insert("type".into(), command_type.into());
     command.insert("commandId".into(), command_id.clone());
