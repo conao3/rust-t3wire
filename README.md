@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/assets/banner.png" alt="t3wire: stream T3 Code state as NDJSON and dispatch commands from headless frontends" width="880"></p>
 <p align="center"><strong>Stream T3 Code state as NDJSON and dispatch commands from headless frontends</strong></p>
-<p align="center"><a href="https://github.com/conao3/rust-t3wire/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/conao3/rust-t3wire/ci.yml?branch=master" alt="CI"></a> <a href="LICENSE"><img src="https://img.shields.io/github/license/conao3/rust-t3wire" alt="License: Apache-2.0"></a> <a href="https://github.com/conao3/rust-t3wire/stargazers"><img src="https://img.shields.io/github/stars/conao3/rust-t3wire?style=flat" alt="GitHub stars"></a></p>
+<p align="center"><a href="https://crates.io/crates/t3wire"><img src="https://img.shields.io/crates/v/t3wire" alt="crates.io"></a> <a href="https://github.com/conao3/rust-t3wire/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/conao3/rust-t3wire/ci.yml?branch=master" alt="CI"></a> <a href="LICENSE"><img src="https://img.shields.io/github/license/conao3/rust-t3wire" alt="License: Apache-2.0"></a> <a href="https://github.com/conao3/rust-t3wire/stargazers"><img src="https://img.shields.io/github/stars/conao3/rust-t3wire?style=flat" alt="GitHub stars"></a></p>
 <p align="center"><a href="#quick-start">Quick start</a> | <a href="#before-and-after">Before and after</a> | <a href="#commands">Commands</a> | <a href="#output">Output</a> | <a href="#servers-and-tokens">Servers and tokens</a> | <a href="#verification">Verification</a> | <a href="#license">License</a></p>
 <h1>t3wire</h1>
 
@@ -14,7 +14,7 @@ With T3 Code running on this machine, follow a thread:
 nix run github:conao3/rust-t3wire -- thread follow-events --thread-id <thread-id>
 ```
 
-It runs on Linux and macOS and speaks orchestration protocol 2 (T3 Code v0.1.17).
+To install `t3wire`, run `cargo install t3wire --locked`. It runs on Linux and macOS and speaks orchestration protocol 2 (T3 Code v0.1.17).
 
 ## Before and after
 
